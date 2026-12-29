@@ -40,25 +40,28 @@ namespace ifb {
         game_jig_state_e_right_3 = 7
     };
 
+    struct game_jig {
+        entity_id                    id;
+        entity_id                    anchor_id;
+        f32                          offset_x;
+        f32                          bob_time_s;
+        f32                          fly_progress;
+        f32                          fly_blend;
+        game_jig_state_u32           state;
+        game_character_direction_u32 direction;
+    };
+
     struct game_player_rig {
         entity_id                    connor_id;
-        entity_id                    jig_id;
-        entity_id                    jig_anchor_id;
         hnd_map                      current_map_hnd;   // INVALID_HANDLE until game_player_rig_place
-        f32                          jig_offset_x;
-        f32                          jig_bob_time_s;
-        f32                          connor_prev_x;
+        cmpnt_position               connor_prev_pos;   // where connor was last update, jig's anchor moves by the difference
         f32                          walk_timer;
-        f32                          jig_fly_progress;
-        f32                          jig_fly_blend;
         game_character_state_u32     connor_state;
         game_character_direction_u32 connor_direction;
-        game_jig_state_u32           jig_state;
-        game_character_direction_u32 jig_direction;
+        game_jig                     jig;
         bool                         walk_cycle_change;
         bool                         is_input_locked;   // the movement keys are ignored, like while a dialog is open
     };
-
 
     struct game_map {
         hnd_map eng_hnd;
@@ -439,7 +442,7 @@ namespace ifb {
     IFB_GAME void          game_scene_dev_exit               (game_context* ctx);
 
     // cliff town: the cliff town map, the player rig, and the trigger back to the dev map
-    IFB_GAME void          game_scene_cliff_town_enter           (game_context* ctx, const hnd_scene h_scene);
+    IFB_GAME void          game_scene_cliff_town_enter             (game_context* ctx, const hnd_scene h_scene);
     IFB_GAME void          game_scene_cliff_town_update_and_render (game_context* ctx);
     IFB_GAME void          game_scene_cliff_town_exit              (game_context* ctx);
 
@@ -458,7 +461,11 @@ namespace ifb {
     IFB_GAME bool          game_player_rig_place             (game_player_rig* player_rig, const hnd_map h_map, const u32 chunk_index, const u32 chunk_x, const u32 chunk_y);
     IFB_GAME void          game_player_rig_update_and_render (game_player_rig* player_rig);
     IFB_GAME void          game_player_rig_update_camera     (game_player_rig* player_rig, vec3& camera_focus);
-    
+
+    IFB_GAME void          game_jig_init              (game_jig* jig);
+    IFB_GAME bool          game_jig_spawn             (game_jig* jig, const cmpnt_map_coords& map_coords);
+    IFB_GAME void          game_jig_update_and_render (game_jig* jig, const cmpnt_position& pos_connor_curr, const cmpnt_position& pos_connor_prev, const f32 dt_s);
+
     IFB_GAME entity_id
     game_entity_spawn_static_sprite(
         const cchar*  entity_name_cstr,

@@ -9,6 +9,7 @@
 #include "game-player-rig.cpp"
 #include "game-entity.cpp"
 #include "game-npc.cpp"
+#include "game-jig.cpp"
 #include "imgui.h"
 #include "sld.hpp"
 
