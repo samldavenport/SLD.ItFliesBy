@@ -40,6 +40,65 @@ namespace ifb {
         game_jig_sprite_e_right_3 = 7
     };
 
+    IFB_U32(game_jig_maneuver_type_u32);
+    enum game_jig_maneuver_type_e {
+        game_jig_maneuver_e_none        = 0,
+        game_jig_maneuver_e_navigate_to = 1,
+        game_jig_maneuver_e_zoomies     = 2,
+        game_jig_maneuver_e_somersault  = 3
+    };
+
+    struct game_jig_maneuver {
+        game_jig_maneuver_type_u32 type;
+        u32                        accum;  // how many zoomies or somersaults he's finished, a takeoff counts as a zoomie
+        u32                        speed;  // tiles per second
+        bool                       was_following; // turned back on when the maneuver ends, always off for navigate
+        bool                       was_facing;
+        union {
+            struct {
+                cmpnt_map_coords map_coords;
+            } navigate;
+
+            struct {
+                u32            count;       // how many times he crosses the screen, not counting the takeoff or the way back
+                cmpnt_position pos_home;    // where he was hovering, he settles back here
+                cmpnt_position pos_start;   // the path he's on now
+                vec3           direction;
+                f32            distance;
+            } zoomies;
+
+            struct {
+                u32            count;
+                f32            radius;      // world units
+                f32            angle;       // how far around he's gone in total, 0 is the bottom of the first loop
+                f32            spin;        // 1 is counterclockwise, -1 is clockwise, backwards depends on which way he faces
+                cmpnt_position pos_start;   // the bottom of the loop
+                cmpnt_position pos_home;    // where he was hovering, he settles back here
+            } somersault;
+        } data;
+    };
+
+    // the gui can't call the game's functions, so it fills these out
+    // and jig executes the maneuver on his next update
+    struct game_jig_navigate_request {
+        cmpnt_map_coords map_coords;
+        u32              speed;         // tiles per second
+        bool             is_requested;  // cleared once the maneuver is executed
+    };
+
+    struct game_jig_zoomies_request {
+        u32  count;
+        u32  speed;         // tiles per second
+        bool is_requested;  // cleared once the maneuver is executed
+    };
+
+    struct game_jig_somersault_request {
+        u32  count;
+        u32  speed;         // tiles per second
+        f32  radius;        // tiles
+        bool is_requested;  // cleared once the maneuver is executed
+    };
+
     struct game_jig {
         entity_id                    id;
         entity_id                    anchor_id;
@@ -50,6 +109,10 @@ namespace ifb {
         f32                          fly_blend;
         game_jig_sprite_u32          sprite;
         game_character_direction_u32 direction;
+        game_jig_maneuver            maneuver;
+        game_jig_navigate_request    navigate_request;
+        game_jig_zoomies_request     zoomies_request;
+        game_jig_somersault_request  somersault_request;
         bool                         is_following;  // jig hovers in place when this is off
         bool                         is_facing;     // jig turns to face connor, when this is off he keeps his direction
     };
@@ -473,10 +536,15 @@ namespace ifb {
     IFB_GAME bool          game_connor_spawn             (game_connor* connor, const cmpnt_map_coords& map_coords);
     IFB_GAME void          game_connor_update_and_render (game_connor* connor, const bool is_input_locked, const f32 dt_s);
 
-    IFB_GAME void          game_jig_init              (game_jig* jig);
-    IFB_GAME bool          game_jig_spawn             (game_jig* jig, const cmpnt_map_coords& map_coords);
-    IFB_GAME void          game_jig_update_and_render (game_jig* jig, const cmpnt_position& pos_connor_curr, const cmpnt_position& pos_connor_prev, const f32 dt_s);
-    IFB_GAME void          game_jig_set_following     (game_jig* jig, const bool following);
+    IFB_GAME void          game_jig_init                        (game_jig* jig);
+    IFB_GAME bool          game_jig_spawn                       (game_jig* jig, const cmpnt_map_coords& map_coords);
+    IFB_GAME void          game_jig_update_and_render           (game_jig* jig, const cmpnt_position& pos_connor_curr, const cmpnt_position& pos_connor_prev, const f32 dt_s);
+    IFB_GAME void          game_jig_set_following               (game_jig* jig, const bool following);
+    IFB_GAME void          game_jig_set_facing                  (game_jig* jig, const bool facing); 
+    IFB_GAME void          game_jig_execute_maneuver_zoomies    (game_jig* jig, const u32 count, const u32 speed);
+    IFB_GAME void          game_jig_execute_maneuver_somersault (game_jig* jig, const u32 count, const u32 speed, const f32 radius);
+    IFB_GAME void          game_jig_execute_maneuver_navigate   (game_jig* jig, const cmpnt_map_coords& map_coords, const u32 speed);
+    IFB_GAME bool          game_jig_is_executing_maneuver       (game_jig* jig);
 
     IFB_GAME entity_id
     game_entity_spawn_static_sprite(

@@ -560,6 +560,7 @@ namespace ifb {
     struct cmpnt_quad {
         f32 width;
         f32 height;
+        f32 rotation; // radians counterclockwise around the center, only for drawing, collisions ignore it
     };
 
     struct cmpnt_inv_mass {

@@ -9,7 +9,7 @@ There's no separate quad object. A quad is any entity with every component in `E
 | Component | Used for |
 | --- | --- |
 | `cmpnt_position` | Where the quad is (see [Placement](#placement)) |
-| `cmpnt_quad` | Width and height |
+| `cmpnt_quad` | Width, height, and [rotation](#rotation) |
 | `cmpnt_color` | The solid color, or the tint for a sprite |
 | `cmpnt_sprite` | The atlas and sprite index |
 | `cmpnt_map_coords` | The map the entity is on |
@@ -47,6 +47,10 @@ A quad's **position is the center** of the quad. Inside the engine, though, the 
 - The bottom edge sits half the quad's height below the position, so it doesn't move when the quad tilts. Only the top moves.
 
 [Physics](physics.md#bounding-boxes) and [map constraints](maps.md#movement-constraints) also treat the position as the center, using half the width and height.
+
+### Rotation
+
+`cmpnt_quad.rotation` turns the quad around its center, in its own plane, in radians counterclockwise as the camera sees it. It's `0` for most quads. `eng_cmpnt_update_quad_rotation(id, rotation)` sets it without changing anything else. It's only for drawing: collisions and map constraints ignore it. Jig uses it for his somersaults (`game-jig.cpp`).
 
 ## Color and Sprites
 

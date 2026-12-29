@@ -425,12 +425,37 @@ namespace ifb {
         if (can_update) {
 
             cmpnt_quad q;
-            q.height = quad_atype.quad.height;
-            q.width  = quad_atype.quad.width;
+            q.height   = quad_atype.quad.height;
+            q.width    = quad_atype.quad.width;
+            q.rotation = quad_atype.quad.rotation;
 
             cmpnt_update_quad     (e.index_sparse, q);
             cmpnt_update_color    (e.index_sparse, quad_atype.color);
             cmpnt_update_position (e.index_sparse, quad_atype.position);
+        }
+
+        return(can_update);
+    }
+
+    // only turns the quad, eng_cmpnt_update_quad sets the size, color, and position too
+    IFB_ENGINE_API bool
+    eng_cmpnt_update_quad_rotation(
+        const entity_id id,
+        const f32       rotation) {
+
+        assert(id != ENTITY_ID_INVALID);
+
+        entity e;
+        const bool can_update = (
+            entity_lookup_by_id  (e, id) &&
+            entity_has_component (e, cmpnt_type_e_quad)
+        );
+
+        if (can_update) {
+            cmpnt_quad q;
+            cmpnt_lookup_quad(e.index_sparse, q);
+            q.rotation = rotation;
+            cmpnt_update_quad(e.index_sparse, q);
         }
 
         return(can_update);
