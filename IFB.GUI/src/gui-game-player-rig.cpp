@@ -35,7 +35,7 @@ namespace ifb {
             cmpnt_map_coords coords;
             const bool did_find = eng_map_get_entity_coords(
                 map->eng_hnd,
-                player_rig->connor_id,
+                player_rig->connor.id,
                 coords
             );
 
@@ -47,7 +47,7 @@ namespace ifb {
                 ImGui::TableSetColumnIndex (col_property);
                 ImGui::TextUnformatted     ("Entity ID");
                 ImGui::TableSetColumnIndex (col_value);
-                ImGui::Text                ("%08X", player_rig->connor_id.val);
+                ImGui::Text                ("%08X", player_rig->connor.id.val);
 
                 // map coordinates
                 ImGui::TableNextRow        ();

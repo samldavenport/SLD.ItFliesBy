@@ -12,7 +12,7 @@ if (eng_input_is_key_down(input_keycode_e_a)) {
 
 `eng_input_is_key_down` tells you if a key is down **right now**. There are no "pressed this frame" or "released this frame" events, so to react once per press, keep the previous state yourself and compare.
 
-The player rig moves with W, A, S, and D (`game_player_rig_update_and_render` in `game-player-rig.cpp`).
+The player rig moves with W, A, S, and D (`game_connor_update_and_render` in `game-connor.cpp`).
 
 ### ImGui Focus
 

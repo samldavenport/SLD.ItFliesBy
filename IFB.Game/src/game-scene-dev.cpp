@@ -37,7 +37,7 @@ namespace ifb {
         auto player_rig = &_scene_dev->rig;
         auto entities   = &_scene_dev->entities;
 
-        if (contact.other != player_rig->connor_id)  return;
+        if (contact.other != player_rig->connor.id)  return;
         if (contact.phase == phys_cllsn_phase_e_end) return;
         if (!_game_ctx->is_action_pressed)           return;
 
@@ -71,7 +71,7 @@ namespace ifb {
         auto player_rig = &_scene_dev->rig;
 
         // only connor matters, she can bump into the boxes too
-        if (contact.other != player_rig->connor_id) return;
+        if (contact.other != player_rig->connor.id) return;
 
         // he has to be touching her, end means he just walked away
         if (contact.phase == phys_cllsn_phase_e_end) return;
@@ -87,8 +87,8 @@ namespace ifb {
         if (!eng_cmpnt_lookup_position(contact.other, pos_connor)) return;
 
         const f32  rose_dx         = pos_rose.x - pos_connor.x;
-        const bool is_facing_left  = player_rig->connor_direction == game_character_direction_e_left;
-        const bool is_facing_right = player_rig->connor_direction == game_character_direction_e_right;
+        const bool is_facing_left  = player_rig->connor.direction == game_character_direction_e_left;
+        const bool is_facing_right = player_rig->connor.direction == game_character_direction_e_right;
         const bool is_facing_rose  = (is_facing_left && rose_dx <= 0.0f) || (is_facing_right && rose_dx >= 0.0f);
 
         // the press isn't used, so something else he's touching and facing can still take it

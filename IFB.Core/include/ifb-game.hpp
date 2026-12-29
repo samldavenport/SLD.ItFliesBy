@@ -51,16 +51,20 @@ namespace ifb {
         game_character_direction_u32 direction;
     };
 
-    struct game_player_rig {
-        entity_id                    connor_id;
-        hnd_map                      current_map_hnd;   // INVALID_HANDLE until game_player_rig_place
-        cmpnt_position               connor_prev_pos;   // where connor was last update, jig's anchor moves by the difference
+    struct game_connor {
+        entity_id                    id;
+        cmpnt_position               prev_pos;          // where connor was last update, jig's anchor moves by the difference
         f32                          walk_timer;
-        game_character_state_u32     connor_state;
-        game_character_direction_u32 connor_direction;
-        game_jig                     jig;
-        bool                         walk_cycle_change;
-        bool                         is_input_locked;   // the movement keys are ignored, like while a dialog is open
+        game_character_state_u32     state;
+        game_character_direction_u32 direction;
+        bool                         walk_cycle_change; // the next walk frame is due
+    };
+
+    struct game_player_rig {
+        hnd_map     current_map_hnd;   // INVALID_HANDLE until game_player_rig_place
+        game_connor connor;
+        game_jig    jig;
+        bool        is_input_locked;   // the movement keys are ignored, like while a dialog is open
     };
 
     struct game_map {
@@ -461,6 +465,10 @@ namespace ifb {
     IFB_GAME bool          game_player_rig_place             (game_player_rig* player_rig, const hnd_map h_map, const u32 chunk_index, const u32 chunk_x, const u32 chunk_y);
     IFB_GAME void          game_player_rig_update_and_render (game_player_rig* player_rig);
     IFB_GAME void          game_player_rig_update_camera     (game_player_rig* player_rig, vec3& camera_focus);
+
+    IFB_GAME void          game_connor_init              (game_connor* connor);
+    IFB_GAME bool          game_connor_spawn             (game_connor* connor, const cmpnt_map_coords& map_coords);
+    IFB_GAME void          game_connor_update_and_render (game_connor* connor, const bool is_input_locked, const f32 dt_s);
 
     IFB_GAME void          game_jig_init              (game_jig* jig);
     IFB_GAME bool          game_jig_spawn             (game_jig* jig, const cmpnt_map_coords& map_coords);
