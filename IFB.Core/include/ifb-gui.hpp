@@ -30,9 +30,9 @@ namespace ifb {
                  void  gui_open               (void);
     IFB_INTERNAL void  gui_close              (void);
     // gui_render returns the scene picked from game > scenes this frame, none if nothing was picked
-    // the gui only gets a const game context, so the game requests the switch
-                 game_scene_id_e gui_render      (const game_context* game_ctx);
-    IFB_INTERNAL game_scene_id_e gui_main_window (const game_context* game_ctx);
+    // the gui is a separate library and can't call game_scene_request, so the game requests the switch
+                 game_scene_id_e gui_render      (game_context* game_ctx);
+    IFB_INTERNAL game_scene_id_e gui_main_window (game_context* game_ctx);
 
     // engine
     IFB_INTERNAL void  gui_engine_imgui_demo             (bool& is_open);
@@ -52,8 +52,8 @@ namespace ifb {
     IFB_INTERNAL void  gui_engine_renderer               (bool& is_open);
 
     // game
-    IFB_INTERNAL void  gui_game_player_rig       (bool& is_open, const game_context* game_ctx);
-    IFB_INTERNAL void  gui_game_audio            (bool& is_open, const game_context* game_ctx);
+    IFB_INTERNAL void  gui_game_player_rig       (bool& is_open, game_context* game_ctx);
+    IFB_INTERNAL void  gui_game_audio            (bool& is_open, game_context* game_ctx);
     IFB_INTERNAL void  gui_game_asset_dictionary (bool& is_open);
     IFB_INTERNAL void  gui_game_asset_database   (bool& is_open);
     IFB_INTERNAL void  gui_game_tile_coords      (const bool is_enabled, const game_context* game_ctx);

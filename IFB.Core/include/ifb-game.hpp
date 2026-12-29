@@ -28,27 +28,30 @@ namespace ifb {
         game_character_direction_e_right = 1,
     };
 
-    IFB_U32(game_jig_state_u32);
-    enum game_jig_state_e {
-        game_jig_state_e_left_0  = 0,
-        game_jig_state_e_left_1  = 1,
-        game_jig_state_e_left_2  = 2,
-        game_jig_state_e_left_3  = 3,
-        game_jig_state_e_right_0 = 4,
-        game_jig_state_e_right_1 = 5,
-        game_jig_state_e_right_2 = 6,
-        game_jig_state_e_right_3 = 7
+    IFB_U32(game_jig_sprite_u32);
+    enum game_jig_sprite_e {
+        game_jig_sprite_e_left_0  = 0,
+        game_jig_sprite_e_left_1  = 1,
+        game_jig_sprite_e_left_2  = 2,
+        game_jig_sprite_e_left_3  = 3,
+        game_jig_sprite_e_right_0 = 4,
+        game_jig_sprite_e_right_1 = 5,
+        game_jig_sprite_e_right_2 = 6,
+        game_jig_sprite_e_right_3 = 7
     };
 
     struct game_jig {
         entity_id                    id;
         entity_id                    anchor_id;
+        cmpnt_position               hover_pos;     // where the anchor is without the bob, it stays put while jig isn't following
         f32                          offset_x;
         f32                          bob_time_s;
         f32                          fly_progress;
         f32                          fly_blend;
-        game_jig_state_u32           state;
+        game_jig_sprite_u32          sprite;
         game_character_direction_u32 direction;
+        bool                         is_following;  // jig hovers in place when this is off
+        bool                         is_facing;     // jig turns to face connor, when this is off he keeps his direction
     };
 
     struct game_connor {
@@ -473,6 +476,7 @@ namespace ifb {
     IFB_GAME void          game_jig_init              (game_jig* jig);
     IFB_GAME bool          game_jig_spawn             (game_jig* jig, const cmpnt_map_coords& map_coords);
     IFB_GAME void          game_jig_update_and_render (game_jig* jig, const cmpnt_position& pos_connor_curr, const cmpnt_position& pos_connor_prev, const f32 dt_s);
+    IFB_GAME void          game_jig_set_following     (game_jig* jig, const bool following);
 
     IFB_GAME entity_id
     game_entity_spawn_static_sprite(

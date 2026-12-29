@@ -1,14 +1,16 @@
 #include "ifb-gui.hpp"
 #include "ifb-game.hpp"
+#include "ifb-engine.hpp"
 #include "imgui.h"
 
-
 namespace ifb {
+
+    inline void gui_game_player_rig_jig (game_context* ctx);
 
     IFB_INTERNAL void
     gui_game_player_rig(
         bool&               is_open,
-        const game_context* game_ctx) {
+        game_context* game_ctx) {
 
         const game_player_rig* player_rig = game_ctx->player_rig;
         const game_map*        map        = game_ctx->map;
@@ -65,7 +67,21 @@ namespace ifb {
 
                 ImGui::EndTable();
             }
+
+            gui_game_player_rig_jig(game_ctx);
         }
         ImGui::End();
+    }
+
+    inline void
+    gui_game_player_rig_jig(
+        game_context* ctx) {
+
+        ImGui::SeparatorText("Jig");
+
+        // the game's functions are static to the game, so the gui sets the fields directly
+        game_jig& jig = ctx->player_rig->jig;
+        ImGui::Checkbox("Is Following", &jig.is_following);
+        ImGui::Checkbox("Is Facing",    &jig.is_facing);
     }
 };

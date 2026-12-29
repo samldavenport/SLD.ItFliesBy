@@ -45,7 +45,7 @@ namespace ifb {
 
     game_scene_id_e
     gui_render(
-        const game_context* game_ctx) {
+        game_context* game_ctx) {
 
         IFB_PROFILE_FUNCTION();
 
@@ -58,7 +58,7 @@ namespace ifb {
 
     IFB_INTERNAL game_scene_id_e
     gui_main_window(
-        const game_context* game_ctx) {
+        game_context* game_ctx) {
 
         // the game > scenes labels, indexed by game_scene_id_e
         // none doesn't have one, and the test scenes are under game > testing instead
