@@ -81,7 +81,7 @@ namespace ifb {
 
         assert(player_rig);
         assert(player_rig->connor_id != ENTITY_ID_INVALID);
-        assert(player_rig->jig_id    != ENTITY_ID_INVALID);
+        assert(player_rig->jig.id    != ENTITY_ID_INVALID);
     }
 
     IFB_GAME void 
@@ -91,19 +91,19 @@ namespace ifb {
         assert(player_rig); 
     
         player_rig->connor_id     = eng_entity_create("CONNOR");
-        player_rig->jig_id        = eng_entity_create("JIG");
-        player_rig->jig_anchor_id = eng_entity_create("JIG-ANCHOR");
+        player_rig->jig.id        = eng_entity_create("JIG");
+        player_rig->jig.anchor_id = eng_entity_create("JIG-ANCHOR");
 
         assert(player_rig->connor_id     != ENTITY_ID_INVALID);
-        assert(player_rig->jig_id        != ENTITY_ID_INVALID);
-        assert(player_rig->jig_anchor_id != ENTITY_ID_INVALID);
+        assert(player_rig->jig.id        != ENTITY_ID_INVALID);
+        assert(player_rig->jig.anchor_id != ENTITY_ID_INVALID);
 
         // the rig isn't on a map until it's placed, game_player_rig_place puts it on one
         player_rig->current_map_hnd = {INVALID_HANDLE};
 
         // jig starts on connor's left
-        player_rig->jig_offset_x   = -GAME_PLAYER_RIG_JIG_OFFSET_X;
-        player_rig->jig_bob_time_s = 0.0f;
+        player_rig->jig.offset_x   = -GAME_PLAYER_RIG_JIG_OFFSET_X;
+        player_rig->jig.bob_time_s = 0.0f;
         player_rig->connor_prev_x  = 0.0f;
 
         // the positions are set when the rig is placed
@@ -123,8 +123,8 @@ namespace ifb {
         tv.z = 1.00f;
       
         cmpnt_spring jig_spring;
-        jig_spring.id          = player_rig->jig_id;
-        jig_spring.anchor      = player_rig->jig_anchor_id;
+        jig_spring.id          = player_rig->jig.id;
+        jig_spring.anchor      = player_rig->jig.anchor_id;
         jig_spring.stiffness   = 40.0f;
         jig_spring.damping     = 5.0f; 
         jig_spring.rest_length = 0.001f;
@@ -142,25 +142,25 @@ namespace ifb {
         eng_entity_add_components      (player_rig->connor_id, cmpnt_type_e_map_coords);
         eng_entity_add_components      (player_rig->connor_id, cmpnt_type_e_sprite);
         eng_entity_add_components      (player_rig->connor_id, cmpnt_type_e_bounds);
-        eng_cmpnt_update_quad         (player_rig->connor_id, quad_connor);
+        eng_cmpnt_update_quad          (player_rig->connor_id, quad_connor);
         eng_cmpnt_update_bounds        (player_rig->connor_id, bounds_connor);
         eng_cmpnt_update_inv_mass      (player_rig->connor_id, inv_mass);
         eng_cmpnt_update_drag          (player_rig->connor_id, drag); 
         eng_cmpnt_update_term_velocity (player_rig->connor_id, tv);
 
-        eng_entity_add_components      (player_rig->jig_id, ARCHETYPE_PHYSICS_SPRITE);
-        eng_entity_add_components      (player_rig->jig_id, cmpnt_type_e_spring);
-        eng_entity_add_components      (player_rig->jig_id, cmpnt_type_e_sprite);
-        eng_cmpnt_update_quad          (player_rig->jig_id, quad_jig);
-        eng_cmpnt_update_inv_mass      (player_rig->jig_id, inv_mass);
-        eng_cmpnt_update_drag          (player_rig->jig_id, drag); 
-        eng_cmpnt_update_term_velocity (player_rig->jig_id, tv);
-        eng_cmpnt_update_spring        (player_rig->jig_id, jig_spring);
+        eng_entity_add_components      (player_rig->jig.id, ARCHETYPE_PHYSICS_SPRITE);
+        eng_entity_add_components      (player_rig->jig.id, cmpnt_type_e_spring);
+        eng_entity_add_components      (player_rig->jig.id, cmpnt_type_e_sprite);
+        eng_cmpnt_update_quad          (player_rig->jig.id, quad_jig);
+        eng_cmpnt_update_inv_mass      (player_rig->jig.id, inv_mass);
+        eng_cmpnt_update_drag          (player_rig->jig.id, drag); 
+        eng_cmpnt_update_term_velocity (player_rig->jig.id, tv);
+        eng_cmpnt_update_spring        (player_rig->jig.id, jig_spring);
 
         // add the sprites
         bool did_add_sprites = true;
         did_add_sprites &= eng_entity_set_sprite(player_rig->connor_id, "CORE-SPRITES", "CONNOR-RIGHT");
-        did_add_sprites &= eng_entity_set_sprite(player_rig->jig_id,    "CORE-SPRITES", "JIG-FLY-RIGHT-0");
+        did_add_sprites &= eng_entity_set_sprite(player_rig->jig.id,    "CORE-SPRITES", "JIG-FLY-RIGHT-0");
         assert(did_add_sprites);
 
         // the emitter spawns in every direction until it is stopped,
@@ -184,21 +184,21 @@ namespace ifb {
         );
         assert(jig_trail.hnd != INVALID_HANDLE);
 
-        eng_entity_add_components         (player_rig->jig_id, cmpnt_type_e_particle_emitter);
-        eng_cmpnt_update_particle_emitter (player_rig->jig_id, jig_trail);
+        eng_entity_add_components         (player_rig->jig.id, cmpnt_type_e_particle_emitter);
+        eng_cmpnt_update_particle_emitter (player_rig->jig.id, jig_trail);
         eng_particle_emitter_start        (jig_trail.hnd, quad_jig.position);
 
-        eng_entity_add_components      (player_rig->jig_anchor_id, cmpnt_type_e_position);
-        eng_cmpnt_update_position      (player_rig->jig_anchor_id, anchor_pos);
+        eng_entity_add_components      (player_rig->jig.anchor_id, cmpnt_type_e_position);
+        eng_cmpnt_update_position      (player_rig->jig.anchor_id, anchor_pos);
     
         player_rig->walk_timer       = 0.0f;
         player_rig->connor_state     = game_character_state_e_idle_right;
         player_rig->connor_direction = game_character_direction_e_right;
 
-        player_rig->jig_fly_progress = 0.0f;
-        player_rig->jig_fly_blend    = 0.0f;
-        player_rig->jig_state        = game_jig_state_e_right_0;
-        player_rig->jig_direction    = game_character_direction_e_right;
+        player_rig->jig.fly_progress  = 0.0f;
+        player_rig->jig.fly_blend     = 0.0f;
+        player_rig->jig.state         = game_jig_state_e_right_0;
+        player_rig->jig.direction     = game_character_direction_e_right;
         player_rig->walk_cycle_change = false;
         player_rig->is_input_locked   = false;
     }
@@ -239,9 +239,9 @@ namespace ifb {
         if (!did_get_spawn) return(false);
 
         // jig goes back to connor's left, so he doesn't swing across from wherever he was
-        player_rig->jig_offset_x  = -GAME_PLAYER_RIG_JIG_OFFSET_X;
+        player_rig->jig.offset_x  = -GAME_PLAYER_RIG_JIG_OFFSET_X;
         player_rig->connor_prev_x = spawn_pos.x;
-        const f32 jig_offset_x    = player_rig->jig_offset_x;
+        const f32 jig_offset_x    = player_rig->jig.offset_x;
 
         cmpnt_position pos_connor;
         pos_connor.x = spawn_pos.x;
@@ -265,14 +265,14 @@ namespace ifb {
         did_place &= eng_cmpnt_update_map_coords (player_rig->connor_id,     spawn_coords);
         did_place &= eng_cmpnt_update_position   (player_rig->connor_id,     pos_connor);
         did_place &= eng_cmpnt_update_velocity   (player_rig->connor_id,     vel_zero);
-        did_place &= eng_cmpnt_update_position   (player_rig->jig_id,        pos_jig);
-        did_place &= eng_cmpnt_update_velocity   (player_rig->jig_id,        vel_zero);
-        did_place &= eng_cmpnt_update_position   (player_rig->jig_anchor_id, pos_anchor);
+        did_place &= eng_cmpnt_update_position   (player_rig->jig.id,        pos_jig);
+        did_place &= eng_cmpnt_update_velocity   (player_rig->jig.id,        vel_zero);
+        did_place &= eng_cmpnt_update_position   (player_rig->jig.anchor_id, pos_anchor);
 
         // drawn where they landed, not sliding there from where they were
         did_place &= eng_cmpnt_snap_position     (player_rig->connor_id);
-        did_place &= eng_cmpnt_snap_position     (player_rig->jig_id);
-        did_place &= eng_cmpnt_snap_position     (player_rig->jig_anchor_id);
+        did_place &= eng_cmpnt_snap_position     (player_rig->jig.id);
+        did_place &= eng_cmpnt_snap_position     (player_rig->jig.anchor_id);
         assert(did_place);
 
         player_rig->current_map_hnd = h_map;
@@ -295,10 +295,10 @@ namespace ifb {
         cmpnt_position pos_connor;
         cmpnt_position pos_jig;
         cmpnt_velocity vel_jig;
-        const bool did_lookup_anchor  = eng_cmpnt_lookup_position(player_rig->jig_anchor_id, pos_anchor);
+        const bool did_lookup_anchor  = eng_cmpnt_lookup_position(player_rig->jig.anchor_id, pos_anchor);
         const bool did_lookup_connor  = eng_cmpnt_lookup_position(player_rig->connor_id,     pos_connor);
-        const bool did_lookup_jig_pos = eng_cmpnt_lookup_position(player_rig->jig_id,        pos_jig); 
-        const bool did_lookup_jig_vel = eng_cmpnt_lookup_velocity(player_rig->jig_id,        vel_jig);
+        const bool did_lookup_jig_pos = eng_cmpnt_lookup_position(player_rig->jig.id,        pos_jig); 
+        const bool did_lookup_jig_vel = eng_cmpnt_lookup_velocity(player_rig->jig.id,        vel_jig);
         assert(did_lookup_anchor);
         assert(did_lookup_connor);
         assert(did_lookup_jig_pos);
@@ -468,32 +468,32 @@ namespace ifb {
         // so it slides across to whichever side is behind him
         const f32 connor_delta_x   = pos_connor.x - player_rig->connor_prev_x;
         player_rig->connor_prev_x  = pos_connor.x;
-        player_rig->jig_offset_x  -= connor_delta_x;
+        player_rig->jig.offset_x  -= connor_delta_x;
 
         // settle on the nearest side
         const f32 settle_step = GAME_PLAYER_RIG_JIG_SETTLE_SPEED * dt_s;
-        if (player_rig->jig_offset_x < 0.0f) player_rig->jig_offset_x -= settle_step;
-        else                                 player_rig->jig_offset_x += settle_step;
+        if (player_rig->jig.offset_x < 0.0f) player_rig->jig.offset_x -= settle_step;
+        else                                 player_rig->jig.offset_x += settle_step;
 
         // the anchor never gets further away than either side
-        if (player_rig->jig_offset_x < -GAME_PLAYER_RIG_JIG_OFFSET_X) player_rig->jig_offset_x = -GAME_PLAYER_RIG_JIG_OFFSET_X;
-        if (player_rig->jig_offset_x >  GAME_PLAYER_RIG_JIG_OFFSET_X) player_rig->jig_offset_x =  GAME_PLAYER_RIG_JIG_OFFSET_X;
+        if (player_rig->jig.offset_x < -GAME_PLAYER_RIG_JIG_OFFSET_X) player_rig->jig.offset_x = -GAME_PLAYER_RIG_JIG_OFFSET_X;
+        if (player_rig->jig.offset_x >  GAME_PLAYER_RIG_JIG_OFFSET_X) player_rig->jig.offset_x =  GAME_PLAYER_RIG_JIG_OFFSET_X;
 
         // swing the anchor out along an arc on the way across
         // it is furthest out when it is level with connor and back in line at either side
-        const f32 arc_x     = player_rig->jig_offset_x / GAME_PLAYER_RIG_JIG_OFFSET_X;
+        const f32 arc_x     = player_rig->jig.offset_x / GAME_PLAYER_RIG_JIG_OFFSET_X;
         const f32 arc_depth = sqrtf(1.0f - (arc_x * arc_x)) * GAME_PLAYER_RIG_JIG_ARC_DEPTH;
 
         // bob the anchor up and down, the spring carries jig along with it
         // the time wraps every period so it stays small
-        player_rig->jig_bob_time_s = fmodf(player_rig->jig_bob_time_s + dt_s, GAME_PLAYER_RIG_JIG_BOB_PERIOD_S);
-        const f32 bob_angle        = (player_rig->jig_bob_time_s / GAME_PLAYER_RIG_JIG_BOB_PERIOD_S) * 6.28318531f;
+        player_rig->jig.bob_time_s = fmodf(player_rig->jig.bob_time_s + dt_s, GAME_PLAYER_RIG_JIG_BOB_PERIOD_S);
+        const f32 bob_angle        = (player_rig->jig.bob_time_s / GAME_PLAYER_RIG_JIG_BOB_PERIOD_S) * 6.28318531f;
         const f32 bob_height       = sinf(bob_angle) * GAME_PLAYER_RIG_JIG_BOB_HEIGHT;
 
-        pos_anchor.x = pos_connor.x + player_rig->jig_offset_x;
+        pos_anchor.x = pos_connor.x + player_rig->jig.offset_x;
         pos_anchor.y = pos_connor.y + 0.100f + bob_height;
         pos_anchor.z = pos_connor.z + arc_depth;
-        const bool did_update_anchor = eng_cmpnt_update_position(player_rig->jig_anchor_id, pos_anchor);
+        const bool did_update_anchor = eng_cmpnt_update_position(player_rig->jig.anchor_id, pos_anchor);
         assert(did_update_anchor);
     }
 
@@ -511,8 +511,8 @@ namespace ifb {
         const bool connor_is_right = (jig_to_connor_x >  GAME_PLAYER_RIG_JIG_TURN_DEADZONE);
         const bool connor_is_left  = (jig_to_connor_x < -GAME_PLAYER_RIG_JIG_TURN_DEADZONE);
 
-        if      (connor_is_right) player_rig->jig_direction = game_character_direction_e_right;
-        else if (connor_is_left)  player_rig->jig_direction = game_character_direction_e_left;
+        if      (connor_is_right) player_rig->jig.direction = game_character_direction_e_right;
+        else if (connor_is_left)  player_rig->jig.direction = game_character_direction_e_left;
 
         // jig flaps faster the faster he goes, 0 is idle and 1 is following connor
         f32 jig_fly_target = 0.0f;
@@ -527,27 +527,27 @@ namespace ifb {
         // ease towards the target, so he winds up and settles down smoothly
         // this is frame rate independent
         const f32 jig_fly_ease = 1.0f - expf(-GAME_PLAYER_RIG_JIG_FLY_EASE_RATE * dt_s);
-        player_rig->jig_fly_blend += (jig_fly_target - player_rig->jig_fly_blend) * jig_fly_ease;
+        player_rig->jig.fly_blend += (jig_fly_target - player_rig->jig.fly_blend) * jig_fly_ease;
 
         // blend the frame rate rather than the frame time, so the pace changes evenly
         const f32 jig_fly_rate_idle   = 1.0f / GAME_PLAYER_RIG_JIG_FLY_TIME_IDLE;
         const f32 jig_fly_rate_moving = 1.0f / GAME_PLAYER_RIG_JIG_FLY_TIME_MOVING;
-        const f32 jig_fly_rate        = jig_fly_rate_idle + ((jig_fly_rate_moving - jig_fly_rate_idle) * player_rig->jig_fly_blend);
+        const f32 jig_fly_rate        = jig_fly_rate_idle + ((jig_fly_rate_moving - jig_fly_rate_idle) * player_rig->jig.fly_blend);
 
         // jig is always flying, so his cycle never stops
         // progress is counted in frames, so a change of pace never skips or repeats one
-        u32 jig_frame = player_rig->jig_state.val % GAME_PLAYER_RIG_JIG_FLY_FRAME_COUNT;
-        player_rig->jig_fly_progress += dt_s * jig_fly_rate;
-        while (player_rig->jig_fly_progress >= 1.0f) {
-            player_rig->jig_fly_progress -= 1.0f;
+        u32 jig_frame = player_rig->jig.state.val % GAME_PLAYER_RIG_JIG_FLY_FRAME_COUNT;
+        player_rig->jig.fly_progress += dt_s * jig_fly_rate;
+        while (player_rig->jig.fly_progress >= 1.0f) {
+            player_rig->jig.fly_progress -= 1.0f;
             jig_frame = (jig_frame + 1) % GAME_PLAYER_RIG_JIG_FLY_FRAME_COUNT;
         }
 
         // when he turns around he stays on the same frame, so his wings don't skip
-        const u32 jig_direction_first_state = (player_rig->jig_direction == game_character_direction_e_left)
+        const u32 jig_direction_first_state = (player_rig->jig.direction == game_character_direction_e_left)
             ? game_jig_state_e_left_0
             : game_jig_state_e_right_0;
-        player_rig->jig_state = jig_direction_first_state + jig_frame;
+        player_rig->jig.state = jig_direction_first_state + jig_frame;
 
     }
 
@@ -561,7 +561,7 @@ namespace ifb {
         cmpnt_particle_emitter jig_trail;
         particle_emitter_info  jig_trail_info;
         const bool has_jig_trail = (
-            eng_cmpnt_lookup_particle_emitter (player_rig->jig_id, jig_trail)    &&
+            eng_cmpnt_lookup_particle_emitter (player_rig->jig.id, jig_trail)    &&
             eng_particle_emitter_get_info     (jig_trail.hnd,      jig_trail_info)
         );
         if (has_jig_trail) {
@@ -590,7 +590,7 @@ namespace ifb {
         const cchar* connor_sprite = game_player_rig_get_connor_sprite(player_rig); 
         const cchar* jig_sprite    = game_player_rig_get_jig_sprite(player_rig);
         eng_entity_set_sprite(player_rig->connor_id, "CORE-SPRITES", connor_sprite);
-        eng_entity_set_sprite(player_rig->jig_id,    "CORE-SPRITES", jig_sprite);
+        eng_entity_set_sprite(player_rig->jig.id,    "CORE-SPRITES", jig_sprite);
     }
     
     inline void
@@ -599,7 +599,7 @@ namespace ifb {
 
         // render quads
         eng_entity_render(player_rig->connor_id);
-        eng_entity_render(player_rig->jig_id);
+        eng_entity_render(player_rig->jig.id);
     }
     
     inline f32
@@ -643,7 +643,7 @@ namespace ifb {
     game_player_rig_get_jig_sprite(
         const game_player_rig* player_rig) {
 
-        switch (player_rig->jig_state.val) {
+        switch (player_rig->jig.state.val) {
             case (game_jig_state_e_left_0):  return("JIG-FLY-LEFT-0");
             case (game_jig_state_e_left_1):  return("JIG-FLY-LEFT-1");
             case (game_jig_state_e_left_2):  return("JIG-FLY-LEFT-2");
