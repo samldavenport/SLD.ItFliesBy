@@ -56,7 +56,7 @@ Component types are bit flags (`cmpnt_type_e`), so an entity's set of components
 | --- | --- | --- | --- |
 | Position | `cmpnt_type_e_position` | `vec3` | World position. The source of truth for where an entity is. |
 | Color | `cmpnt_type_e_color` | `color_rgba_u32` | Tint or solid color. |
-| Quad | `cmpnt_type_e_quad` | `cmpnt_quad` | Width and height of the entity's quad. |
+| Quad | `cmpnt_type_e_quad` | `cmpnt_quad` | Width, height, and rotation of the entity's quad. |
 | Velocity | `cmpnt_type_e_velocity` | `vec3` | |
 | Acceleration | `cmpnt_type_e_acceleration` | `vec3` | |
 | Inverse mass | `cmpnt_type_e_inv_mass` | `cmpnt_inv_mass` | |

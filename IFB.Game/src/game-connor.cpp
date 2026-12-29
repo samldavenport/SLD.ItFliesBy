@@ -13,7 +13,7 @@ namespace ifb {
     inline void         game_connor_update_timers     (game_connor* connor, const f32 dt_s);
     inline void         game_connor_accumulate_forces (game_connor* connor, const bool is_input_locked);
     inline void         game_connor_update_state      (game_connor* connor);
-    inline const cchar* game_connor_get_sprite        (const game_connor* connor);
+    inline const cchar* game_connor_get_sprite_name   (const game_connor* connor);
 
     IFB_GAME void
     game_connor_init(
@@ -112,7 +112,7 @@ namespace ifb {
         game_connor_accumulate_forces (connor, is_input_locked);
         game_connor_update_state      (connor);
 
-        const cchar* connor_sprite = game_connor_get_sprite(connor);
+        const cchar* connor_sprite = game_connor_get_sprite_name(connor);
         eng_entity_set_sprite(connor->id, "CORE-SPRITES", connor_sprite);
         eng_entity_render(connor->id);
     }
@@ -198,7 +198,7 @@ namespace ifb {
     }
 
     inline const cchar*
-    game_connor_get_sprite(
+    game_connor_get_sprite_name(
         const game_connor* connor) {
 
         switch (connor->state.val) {

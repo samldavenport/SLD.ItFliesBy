@@ -55,8 +55,8 @@ namespace ifb {
 
     IFB_INTERNAL void
     gui_game_audio(
-        bool&               is_open,
-        const game_context* game_ctx) {
+        bool&         is_open,
+        game_context* game_ctx) {
 
         if (!is_open) return;
         assert(game_ctx && game_ctx->audio);

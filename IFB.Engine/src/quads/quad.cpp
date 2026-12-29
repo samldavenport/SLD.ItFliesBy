@@ -10,6 +10,7 @@
 #include "ifb-engine.hpp"
 #include "eng-entity.hpp"
 #include "eng-quad.hpp"
+#include <math.h>
 
 namespace ifb {
 
@@ -65,7 +66,9 @@ namespace ifb {
             q.tag != NULL 
         );
 
+        // the quad entity doesn't have the rotation, so keep the one it has
         cmpnt_quad q_;
+        cmpnt_lookup_quad     (q.index_sparse, q_);
         q_.width  = q.dims.width;
         q_.height = q.dims.height;
         cmpnt_update_position (q.index_sparse, q.pos);
@@ -311,8 +314,8 @@ namespace ifb {
                 pitch_forward.y
             };
 
-            const vec3 right = vec3_scalar_multiply(quad_right, offset_width);
-            const vec3 up    = vec3_scalar_multiply(quad_up,    offset_height);
+            vec3 right = vec3_scalar_multiply(quad_right, offset_width);
+            vec3 up    = vec3_scalar_multiply(quad_up,    offset_height);
 
             // quads are centered on their position, but pivot around the bottom edge
             // so the base stays on the ground and only the top tilts with the camera
@@ -321,6 +324,23 @@ namespace ifb {
                 q.pos.y + up.y - offset_height,
                 q.pos.z + up.z
             };
+
+            // turn the quad around its center, in its own plane
+            // most quads aren't turned, so they skip this
+            cmpnt_quad quad;
+            cmpnt_lookup_quad(q.index_sparse, quad);
+            if (quad.rotation != 0.0f) {
+
+                const f32 cos_rotation = cosf(quad.rotation);
+                const f32 sin_rotation = sinf(quad.rotation);
+
+                right.x = ((quad_right.x * cos_rotation) + (quad_up.x    * sin_rotation)) * offset_width;
+                right.y = ((quad_right.y * cos_rotation) + (quad_up.y    * sin_rotation)) * offset_width;
+                right.z = ((quad_right.z * cos_rotation) + (quad_up.z    * sin_rotation)) * offset_width;
+                up.x    = ((quad_up.x    * cos_rotation) - (quad_right.x * sin_rotation)) * offset_height;
+                up.y    = ((quad_up.y    * cos_rotation) - (quad_right.y * sin_rotation)) * offset_height;
+                up.z    = ((quad_up.z    * cos_rotation) - (quad_right.z * sin_rotation)) * offset_height;
+            }
 
             sprite_info info;
             const bool did_get_sprite_info = sprite_mngr_get_sprite_info_by_index(

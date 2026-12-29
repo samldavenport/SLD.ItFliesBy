@@ -322,6 +322,7 @@ namespace ifb {
     IFB_ENGINE_API bool         eng_cmpnt_update_mass             (const entity_id id, const f32                     mass);
     IFB_ENGINE_API bool         eng_cmpnt_update_drag             (const entity_id id, const f32                     drag);
     IFB_ENGINE_API bool         eng_cmpnt_update_quad             (const entity_id id, const atype_sprite&             quad);
+    IFB_ENGINE_API bool         eng_cmpnt_update_quad_rotation    (const entity_id id, const f32                     rotation);
     IFB_ENGINE_API bool         eng_cmpnt_update_color            (const entity_id id, const cmpnt_color&            color);
     IFB_ENGINE_API bool         eng_cmpnt_update_spring           (const entity_id id, const cmpnt_spring&           spring);
     IFB_ENGINE_API bool         eng_cmpnt_update_map_coords       (const entity_id id, const cmpnt_map_coords&       coords);
