@@ -87,9 +87,7 @@ namespace ifb {
 
         color_rgba_f32 pause_dlg_color(GAME_PAUSE_MENU_BACKGROUND_COLOR_RGBA);
 
-        bool did_draw;
-        
-        did_draw = eng_draw_rect_screen(background_rect, pause_dlg_color);
+        const bool did_draw = eng_draw_rect_screen(background_rect, pause_dlg_color);
         assert(did_draw); 
     }
     
