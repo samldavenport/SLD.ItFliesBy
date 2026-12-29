@@ -126,12 +126,9 @@ namespace ifb {
 
         auto town = _scene_cliff_town;
 
-        // connor stands still while a dialog is open, and while the scene fades
-        town->rig.is_input_locked = game_dialog_is_open() || game_scene_is_switching();
-
-        game_player_rig_update_and_render (&town->rig);
-        game_player_rig_update_camera     (&town->rig, ctx->camera_focus);
-        (void)eng_map_render              (town->map.eng_hnd);
+        // the game context updates the player rig, for whichever scene is active
+        // updating it here too would push connor twice a frame
+        (void)eng_map_render(town->map.eng_hnd);
 
         // npcs kept from the last scene aren't placed until this scene places them
         game_npc_mngr_update_and_render();
