@@ -64,7 +64,7 @@ force     = direction_to_anchor * (stiffness * extension - damping * velocity_al
 
 The force goes into the accumulator like any other force, so the spring entity also needs the physics particle components to move. The anchor isn't affected. Springs closer than `0.001` to their anchor are skipped.
 
-The game attaches Jig to a `JIG-ANCHOR` entity with a spring, and moves the anchor to make Jig follow along (`game-player-rig.cpp`).
+The game attaches Jig to a `JIG-ANCHOR` entity with a spring, and moves the anchor to make Jig follow along (`game-jig.cpp`).
 
 ## Collision Detection
 

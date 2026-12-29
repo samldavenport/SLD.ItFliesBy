@@ -54,7 +54,7 @@ namespace ifb {
     struct game_player_rig {
         entity_id                    connor_id;
         hnd_map                      current_map_hnd;   // INVALID_HANDLE until game_player_rig_place
-        f32                          connor_prev_x;
+        cmpnt_position               connor_prev_pos;   // where connor was last update, jig's anchor moves by the difference
         f32                          walk_timer;
         game_character_state_u32     connor_state;
         game_character_direction_u32 connor_direction;
@@ -462,7 +462,9 @@ namespace ifb {
     IFB_GAME void          game_player_rig_update_and_render (game_player_rig* player_rig);
     IFB_GAME void          game_player_rig_update_camera     (game_player_rig* player_rig, vec3& camera_focus);
 
-    IFB_GAME void          game_jig_init (game_jig* jig);
+    IFB_GAME void          game_jig_init              (game_jig* jig);
+    IFB_GAME bool          game_jig_spawn             (game_jig* jig, const cmpnt_map_coords& map_coords);
+    IFB_GAME void          game_jig_update_and_render (game_jig* jig, const cmpnt_position& pos_connor_curr, const cmpnt_position& pos_connor_prev, const f32 dt_s);
 
     IFB_GAME entity_id
     game_entity_spawn_static_sprite(
