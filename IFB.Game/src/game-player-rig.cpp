@@ -13,22 +13,14 @@ namespace ifb {
     static constexpr f32 GAME_PLAYER_RIG_CAMERA_MARGIN_COLS = 2.5f;
     static constexpr f32 GAME_PLAYER_RIG_CAMERA_MARGIN_ROWS = 2.0f;
 
-    static constexpr f32 GAME_PLAYER_RIG_WALK_TIME = 0.1f;
-
-    inline f32          game_player_rig_clamp_camera_focus  (const f32 coord,const f32 bounds_min,const f32 bounds_max,const f32 margin);
-    inline const cchar* game_player_rig_get_connor_sprite   (const game_player_rig* player_rig);
-    inline void         game_player_rig_update_timers       (game_player_rig* player_rig, const f32 dt_s);
-    inline void         game_player_rig_accumulate_forces   (game_player_rig* player_rig);
-    inline void         game_player_rig_update_connor_state (game_player_rig* player_rig);
-    inline void         game_player_rig_update_sprites      (game_player_rig* player_rig);
-    inline void         game_player_rig_render              (game_player_rig* player_rig);
+    inline f32 game_player_rig_clamp_camera_focus (const f32 coord, const f32 bounds_min, const f32 bounds_max, const f32 margin);
 
     IFB_GAME void
     game_player_rig_validate(
         game_player_rig* player_rig) {
 
         assert(player_rig);
-        assert(player_rig->connor_id != ENTITY_ID_INVALID);
+        assert(player_rig->connor.id != ENTITY_ID_INVALID);
         assert(player_rig->jig.id    != ENTITY_ID_INVALID);
     }
 
@@ -37,56 +29,14 @@ namespace ifb {
         game_player_rig* player_rig) {
 
         assert(player_rig); 
-    
-        player_rig->connor_id     = eng_entity_create("CONNOR");
 
-        game_jig_init(&player_rig->jig);
-
-        assert(player_rig->connor_id     != ENTITY_ID_INVALID);
+        game_connor_init (&player_rig->connor);
+        game_jig_init    (&player_rig->jig);
 
         // the rig isn't on a map until it's placed, game_player_rig_place puts it on one
         player_rig->current_map_hnd = {INVALID_HANDLE};
 
-        player_rig->connor_prev_pos = {0};
-
-        // the positions are set when the rig is placed
-        atype_sprite quad_connor  = {0};
-        quad_connor.color.hex   = 0xFFFFFFFF;
-        quad_connor.quad.width  = 0.2;
-        quad_connor.quad.height = 0.2;
-
-        cmpnt_term_velocity tv;
-        tv.x = 1.00f;
-        tv.y = 1.00f;
-        tv.z = 1.00f;
-
-        const f32 inv_mass = 0.50f;
-        const f32 drag     = 0.01f;
-
-        // connor's sprite doesn't fill its quad, so he collides with just the part that's drawn
-        const cmpnt_bounds bounds_connor = game_entity_character_bounds(quad_connor.quad.width);
-
-        // connor belongs to the map, so he can't walk off of it
-        eng_entity_add_components      (player_rig->connor_id, ARCHETYPE_PHYSICS_SPRITE);
-        eng_entity_add_components      (player_rig->connor_id, cmpnt_type_e_map_coords);
-        eng_entity_add_components      (player_rig->connor_id, cmpnt_type_e_sprite);
-        eng_entity_add_components      (player_rig->connor_id, cmpnt_type_e_bounds);
-        eng_cmpnt_update_quad          (player_rig->connor_id, quad_connor);
-        eng_cmpnt_update_bounds        (player_rig->connor_id, bounds_connor);
-        eng_cmpnt_update_inv_mass      (player_rig->connor_id, inv_mass);
-        eng_cmpnt_update_drag          (player_rig->connor_id, drag); 
-        eng_cmpnt_update_term_velocity (player_rig->connor_id, tv);
-
-        // add the sprites
-        bool did_add_sprites = true;
-        did_add_sprites &= eng_entity_set_sprite(player_rig->connor_id, "CORE-SPRITES", "CONNOR-RIGHT");
-        assert(did_add_sprites);
-
-        player_rig->walk_timer        = 0.0f;
-        player_rig->connor_state      = game_character_state_e_idle_right;
-        player_rig->connor_direction  = game_character_direction_e_right;
-        player_rig->walk_cycle_change = false;
-        player_rig->is_input_locked   = false;
+        player_rig->is_input_locked = false;
     }
 
     // puts connor in the center of a tile in one of the map's chunks, with jig beside him
@@ -120,32 +70,13 @@ namespace ifb {
         spawn_coords.lvl_y = 0.0f;
         spawn_coords.row_z = (f32)(chunk_dims.origin_row + chunk_y) + 0.5f;
 
-        cmpnt_position spawn_pos;
-        const bool did_get_spawn = eng_map_get_pos_from_coords(spawn_coords, spawn_pos);
-        if (!did_get_spawn) return(false);
-
-        cmpnt_position pos_connor;
-        pos_connor.x = spawn_pos.x;
-        pos_connor.y = spawn_pos.y + 0.1f;
-        pos_connor.z = spawn_pos.z;
-
-        // connor didn't walk here, so jig doesn't swing across from wherever he was
-        player_rig->connor_prev_pos = pos_connor;
-
-        // they arrive standing still, not carrying their speed from before
-        const cmpnt_velocity vel_zero = {0};
-
-        bool did_place = true;
-        did_place &= eng_cmpnt_update_map_coords (player_rig->connor_id,     spawn_coords);
-        did_place &= eng_cmpnt_update_position   (player_rig->connor_id,     pos_connor);
-        did_place &= eng_cmpnt_update_velocity   (player_rig->connor_id,     vel_zero);
-
-        // drawn where they landed, not sliding there from where they were
-        did_place &= eng_cmpnt_snap_position     (player_rig->connor_id);
+        // connor goes first, if the tile isn't on the map then nothing moves
+        const bool did_spawn_connor = game_connor_spawn(&player_rig->connor, spawn_coords);
+        if (!did_spawn_connor) return(false);
 
         // jig goes back to connor's left
-        did_place &= game_jig_spawn              (&player_rig->jig, spawn_coords);
-        assert(did_place);
+        const bool did_spawn_jig = game_jig_spawn(&player_rig->jig, spawn_coords);
+        assert(did_spawn_jig);
 
         player_rig->current_map_hnd = h_map;
         return(true);
@@ -162,21 +93,15 @@ namespace ifb {
         f32 dt_s = eng_system_get_delta_time_s();
         if (!(dt_s >= 0.0f && dt_s < 1.0f)) dt_s = 0.0f;
 
-        // lookup the components
+        // where connor is before this update's forces
         cmpnt_position pos_connor;
-        const bool did_lookup_connor  = eng_cmpnt_lookup_position(player_rig->connor_id,     pos_connor);
+        const bool did_lookup_connor = eng_cmpnt_lookup_position(player_rig->connor.id, pos_connor);
         assert(did_lookup_connor);
-        
-        // update the rig 
-        game_player_rig_update_timers       (player_rig, dt_s);
-        game_player_rig_accumulate_forces   (player_rig);
-        game_player_rig_update_connor_state (player_rig);
-        game_player_rig_update_sprites      (player_rig);
-        game_player_rig_render              (player_rig);
 
         // jig follows connor, and is drawn over him
-        game_jig_update_and_render(&player_rig->jig, pos_connor, player_rig->connor_prev_pos, dt_s);
-        player_rig->connor_prev_pos = pos_connor;
+        game_connor_update_and_render (&player_rig->connor, player_rig->is_input_locked, dt_s);
+        game_jig_update_and_render    (&player_rig->jig, pos_connor, player_rig->connor.prev_pos, dt_s);
+        player_rig->connor.prev_pos = pos_connor;
     }
 
     // camera_focus is where the camera is framed now, it's moved to where it's framed after
@@ -193,7 +118,7 @@ namespace ifb {
         cmpnt_map_coords focus_coords;
         const bool did_get_coords = eng_map_get_entity_coords(
             player_rig->current_map_hnd,
-            player_rig->connor_id,
+            player_rig->connor.id,
             focus_coords
         );
 
@@ -239,101 +164,6 @@ namespace ifb {
         camera_focus.z = focus_pos.z;
     }
     
-    inline void
-    game_player_rig_update_timers(
-        game_player_rig* player_rig,
-        const f32        dt_s) {
-
-        player_rig->walk_timer += dt_s;
-
-        if (player_rig->walk_timer >= GAME_PLAYER_RIG_WALK_TIME) {
-            player_rig->walk_timer         = 0.0f;
-            player_rig->walk_cycle_change  = true;
-        }
-    }
-    
-    inline void
-    game_player_rig_accumulate_forces(
-        game_player_rig* player_rig) {
-
-        // get player input, while it's locked connor gets no new forces and slows to a stop
-        const bool is_unlocked = !player_rig->is_input_locked;
-        const bool move_left   = is_unlocked && eng_input_is_key_down (input_keycode_e_a);
-        const bool move_right  = is_unlocked && eng_input_is_key_down (input_keycode_e_d);
-        const bool move_up     = is_unlocked && eng_input_is_key_down (input_keycode_e_w);
-        const bool move_down   = is_unlocked && eng_input_is_key_down (input_keycode_e_s);
-
-        // add movement forces to connor
-        vec3 connor_force = {0};
-        if (move_left) {
-            connor_force.x -= 10.0f;
-            player_rig->connor_direction = game_character_direction_e_left;
-        } 
-        if (move_right) {
-            connor_force.x += 10.0f;
-            player_rig->connor_direction = game_character_direction_e_right;
-        }
-        if (move_up){
-            connor_force.z -= 10.0f;
-        }    
-        if (move_down){
-            connor_force.z += 10.0f;
-        }  
-        eng_entity_add_force (player_rig->connor_id, connor_force);
-    }
-    
-    inline void
-    game_player_rig_update_connor_state(
-        game_player_rig* player_rig) {
-
-        const bool is_connor_moving = eng_entity_is_moving(player_rig->connor_id);
-        const bool is_facing_left   = player_rig->connor_direction == game_character_direction_e_left;
-        const bool is_facing_right  = player_rig->connor_direction == game_character_direction_e_right;
-        const bool is_moving_left   = is_connor_moving  && is_facing_left;
-        const bool is_moving_right  = is_connor_moving  && is_facing_right;
-        const bool is_idle_left     = !is_connor_moving && is_facing_left; 
-        const bool is_idle_right    = !is_connor_moving && is_facing_right; 
-
-        if      (is_idle_left)  player_rig->connor_state = game_character_state_e_idle_left;
-        else if (is_idle_right) player_rig->connor_state = game_character_state_e_idle_right;
-
-        if (is_moving_left && player_rig->walk_cycle_change) {
-            switch (player_rig->connor_state.val) {
-                case (game_character_state_e_walk_left_1):  player_rig->connor_state = game_character_state_e_walk_left_2; break;
-                case (game_character_state_e_walk_left_2):  player_rig->connor_state = game_character_state_e_walk_left_3; break;
-                case (game_character_state_e_walk_left_3):  player_rig->connor_state = game_character_state_e_walk_left_4; break;
-                default:                                 player_rig->connor_state = game_character_state_e_walk_left_1; break; 
-            }
-            player_rig->walk_cycle_change = false;
-        }
-        else if (is_moving_right && player_rig->walk_cycle_change) {
-        
-            switch (player_rig->connor_state.val) {
-                case (game_character_state_e_walk_right_1): player_rig->connor_state = game_character_state_e_walk_right_2; break;
-                case (game_character_state_e_walk_right_2): player_rig->connor_state = game_character_state_e_walk_right_3; break;
-                case (game_character_state_e_walk_right_3): player_rig->connor_state = game_character_state_e_walk_right_4; break;
-                default:                                 player_rig->connor_state = game_character_state_e_walk_right_1; break; 
-            }
-            player_rig->walk_cycle_change = false;
-        }
-    }
-    
-    inline void
-    game_player_rig_update_sprites(
-        game_player_rig* player_rig) {
-
-        const cchar* connor_sprite = game_player_rig_get_connor_sprite(player_rig); 
-        eng_entity_set_sprite(player_rig->connor_id, "CORE-SPRITES", connor_sprite);
-    }
-    
-    inline void
-    game_player_rig_render(
-        game_player_rig* player_rig) {
-
-        // render quads
-        eng_entity_render(player_rig->connor_id);
-    }
-    
     inline f32
     game_player_rig_clamp_camera_focus(
         const f32 coord,
@@ -350,24 +180,5 @@ namespace ifb {
         if (coord < coord_min) return(coord_min);
         if (coord > coord_max) return(coord_max);
         return(coord);
-    }
-    
-    inline const cchar*
-    game_player_rig_get_connor_sprite(
-        const game_player_rig* player_rig) {
-
-        switch (player_rig->connor_state.val) {
-            case (game_character_state_e_idle_left):    return("CONNOR-LEFT"); 
-            case (game_character_state_e_idle_right):   return("CONNOR-RIGHT");
-            case (game_character_state_e_walk_left_1):  return("CNNR-WLK-0");  
-            case (game_character_state_e_walk_left_2):  return("CNNR-WLK-1");  
-            case (game_character_state_e_walk_left_3):  return("CNNR-WLK-2");  
-            case (game_character_state_e_walk_left_4):  return("CNNR-WLK-3");  
-            case (game_character_state_e_walk_right_1): return("CNNR-WLK-4");  
-            case (game_character_state_e_walk_right_2): return("CNNR-WLK-5");  
-            case (game_character_state_e_walk_right_3): return("CNNR-WLK-6");  
-            case (game_character_state_e_walk_right_4): return("CNNR-WLK-7");  
-            default:                                 return("CONNOR-RIGHT");
-        }
     }
 };

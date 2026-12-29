@@ -49,7 +49,7 @@ namespace ifb {
 
         const game_player_rig* rig = _game_ctx->player_rig;
         if (rig == NULL)                     return;
-        if (contact.other != rig->connor_id) return;
+        if (contact.other != rig->connor.id) return;
 
         for (
             u32 index = 0;
