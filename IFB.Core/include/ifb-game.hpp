@@ -129,7 +129,8 @@ namespace ifb {
     struct game_player_rig {
         hnd_map     current_map_hnd;   // INVALID_HANDLE until game_player_rig_place
         game_connor connor;
-        game_jig    jig;
+        game_jig    jig;               // only valid if has_jig
+        bool        has_jig;           // false until connor meets him
         bool        is_input_locked;   // the movement keys are ignored, like while a dialog is open
     };
 
@@ -534,7 +535,7 @@ namespace ifb {
     IFB_GAME void          game_scene_ui_test_exit               (game_context* ctx);
 
     IFB_GAME void          game_player_rig_validate          (game_player_rig* player_rig);
-    IFB_GAME void          game_player_rig_init              (game_player_rig* player_rig);
+    IFB_GAME void          game_player_rig_init              (game_player_rig* player_rig, const bool has_jig);
     IFB_GAME bool          game_player_rig_place             (game_player_rig* player_rig, const hnd_map h_map, const u32 chunk_index, const u32 chunk_x, const u32 chunk_y);
     IFB_GAME void          game_player_rig_update_and_render (game_player_rig* player_rig);
     IFB_GAME void          game_player_rig_update_camera     (game_player_rig* player_rig, vec3& camera_focus);

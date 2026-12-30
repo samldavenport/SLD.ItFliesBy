@@ -76,7 +76,7 @@ namespace ifb {
         };
         const game_scene_arrival arrival = game_scene_get_arrival(spawn);
 
-        game_player_rig_init(rig);
+        game_player_rig_init(rig, true);
         const bool did_place_rig = game_player_rig_place(
             rig,
             map->eng_hnd,

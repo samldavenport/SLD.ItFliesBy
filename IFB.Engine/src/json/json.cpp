@@ -429,6 +429,24 @@ namespace ifb {
     }
 
     IFB_INTERNAL bool
+    json_obj_try_get_f32(
+        const json_obj* obj,
+        const cchar*    name,
+        f32&            val) {
+
+        assert(obj  != NULL);
+        assert(name != NULL);
+
+        // any number works, so 1 is as good as 1.0
+        auto member = obj->FindMember(name);
+        if (member == obj->MemberEnd()) return(false);
+        if (!member->value.IsNumber())  return(false);
+
+        val = (f32)member->value.GetDouble();
+        return(true);
+    }
+
+    IFB_INTERNAL bool
     json_obj_try_get_cstr(
         const json_obj* obj,
         const cchar*    name,

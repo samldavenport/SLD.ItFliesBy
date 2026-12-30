@@ -248,7 +248,15 @@ The NPCs passed to `game_scene_request` in `npc_keep` are kept through the switc
 
 ### The Intro
 
-The intro (`IFB.Game/src/scenes/game-scene-00-intro.cpp`, engine scene `INTRO`, `game_scene_id_e_intro`) is the start of the game. It plays `INTRO-LOOP-AI-TMP`, a placeholder song, and is otherwise empty for now, with no map, player rig, or entities. Open it from **Game > Scenes** in the GUI.
+The intro (`IFB.Game/src/scenes/game-scene-00-intro.cpp`, engine scene `INTRO`, `game_scene_id_e_intro`) is the start of the game. It takes place in Connor's studio apartment, and plays `INTRO-LOOP-AI-TMP`, a placeholder song. Open it from **Game > Scenes** in the GUI.
+
+The room is blocked out in solid colors until there's art for it. `enter` builds the map in code: a 4 × 5 tile floor, with 2 tile [walls](maps.md#wall-height) on three sides and the front open to the camera. The orange piece of the left wall is where the door goes. The player rig is placed at the [arrival](#arrivals), or in the center of the room (chunk 0, tile 2, 2).
+
+This is the scene where Connor meets Jig, so the rig starts without him: `game_player_rig_init(rig, false)`. `game_player_rig::has_jig` says whether the rig has him, and `jig` isn't valid until it does. The other scenes pass `true`.
+
+The desk and the bed are blocks (`game_scene_intro_block_def`). A quad only has a front, so each block is two entities: a solid color face on its front edge that doesn't collide with anything, and an invisible, immovable box over its whole footprint for Connor to bump into.
+
+The engine's grid is hidden while the intro is active, and put back when it exits.
 
 ### The Dev Scene
 

@@ -21,17 +21,23 @@ namespace ifb {
 
         assert(player_rig);
         assert(player_rig->connor.id != ENTITY_ID_INVALID);
-        assert(player_rig->jig.id    != ENTITY_ID_INVALID);
+        assert(!player_rig->has_jig || player_rig->jig.id != ENTITY_ID_INVALID);
     }
 
+    // without jig, the rig is just connor and the camera
     IFB_GAME void 
     game_player_rig_init(
-        game_player_rig* player_rig) {
+        game_player_rig* player_rig,
+        const bool       has_jig) {
 
         assert(player_rig); 
 
         game_connor_init (&player_rig->connor);
-        game_jig_init    (&player_rig->jig);
+
+        player_rig->has_jig       = has_jig;
+        player_rig->jig.id        = ENTITY_ID_INVALID;
+        player_rig->jig.anchor_id = ENTITY_ID_INVALID;
+        if (has_jig) game_jig_init(&player_rig->jig);
 
         // the rig isn't on a map until it's placed, game_player_rig_place puts it on one
         player_rig->current_map_hnd = {INVALID_HANDLE};
@@ -39,7 +45,7 @@ namespace ifb {
         player_rig->is_input_locked = false;
     }
 
-    // puts connor in the center of a tile in one of the map's chunks, with jig beside him
+    // puts connor in the center of a tile in one of the map's chunks, with jig beside him if the rig has him
     // the same tile addressing as the npcs and the static sprites
     // it can be called again to move the rig, onto the same map or another one
     // false if the chunk or the tile isn't on the map, and the rig stays where it was
@@ -75,8 +81,10 @@ namespace ifb {
         if (!did_spawn_connor) return(false);
 
         // jig goes back to connor's left
-        const bool did_spawn_jig = game_jig_spawn(&player_rig->jig, spawn_coords);
-        assert(did_spawn_jig);
+        if (player_rig->has_jig) {
+            const bool did_spawn_jig = game_jig_spawn(&player_rig->jig, spawn_coords);
+            assert(did_spawn_jig);
+        }
 
         player_rig->current_map_hnd = h_map;
         return(true);
@@ -100,7 +108,9 @@ namespace ifb {
 
         // jig follows connor, and is drawn over him
         game_connor_update_and_render (&player_rig->connor, player_rig->is_input_locked, dt_s);
-        game_jig_update_and_render    (&player_rig->jig, pos_connor, player_rig->connor.prev_pos, dt_s);
+        if (player_rig->has_jig) {
+            game_jig_update_and_render(&player_rig->jig, pos_connor, player_rig->connor.prev_pos, dt_s);
+        }
         player_rig->connor.prev_pos = pos_connor;
     }
 

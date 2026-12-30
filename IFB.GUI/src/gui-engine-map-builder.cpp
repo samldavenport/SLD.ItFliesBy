@@ -1361,6 +1361,20 @@ namespace ifb {
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip("Walls take the brush's sprite. Pick No sprite below for solid color walls.");
         }
+
+        // the map's, so it changes the walls that are already placed too
+        f32 wall_height = 1.0f;
+        if (eng_map_get_wall_height(state.h_map, wall_height)) {
+            ImGui::TextUnformatted("Wall height (whole map)");
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            const bool did_change = ImGui::DragFloat("##wall-height", &wall_height, 0.05f, 0.25f, 16.0f, "%.2f tiles", ImGuiSliderFlags_AlwaysClamp);
+            if (did_change && eng_map_set_wall_height(state.h_map, wall_height)) {
+                state.is_modified = true;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("Every wall on the map is this tall. A wall's sprite is stretched over the whole height.");
+            }
+        }
     }
 
     // the edge of the hovered tile closest to the mouse
@@ -1512,7 +1526,7 @@ namespace ifb {
         }
     }
 
-    // a wall's face standing on an edge, a tile tall like the walls the game draws
+    // a wall's face standing on an edge, as tall as the map's walls
     IFB_INLINE void
     map_builder_draw_edge(
         ImDrawList*             draw_list,
@@ -1525,6 +1539,9 @@ namespace ifb {
         vec3 map_origin;
         if (!map_builder_get_map_origin(map_origin)) return;
 
+        f32 wall_height = 1.0f;
+        (void)eng_map_get_wall_height(_map_builder.h_map, wall_height);
+
         mat4 xform;
         eng_map_view_get_xform(xform);
 
@@ -1535,7 +1552,7 @@ namespace ifb {
         const f32  x1     = is_row ? (x0 + tile) : x0;
         const f32  z1     = is_row ? z0 : (z0 + tile);
         const f32  y0     = map_origin.y;
-        const f32  y1     = map_origin.y + tile;
+        const f32  y1     = map_origin.y + (wall_height * tile);
         const vec3 corners[4] = {
             { x0, y0, z0 },
             { x1, y0, z1 },

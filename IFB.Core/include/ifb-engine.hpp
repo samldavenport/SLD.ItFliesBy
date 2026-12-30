@@ -359,6 +359,8 @@ namespace ifb {
     IFB_ENGINE_API bool    eng_map_get_pos_from_coords  (const cmpnt_map_coords& coords, cmpnt_position& pos);
     IFB_ENGINE_API bool    eng_map_get_coords_from_pos  (const cmpnt_position&   pos,    cmpnt_map_coords& coords);
     IFB_ENGINE_API bool    eng_map_set_origin           (const hnd_map h_map, const vec3& origin);
+    IFB_ENGINE_API bool    eng_map_set_wall_height      (const hnd_map h_map, const f32 height_tiles); // 1 by default, every wall on the map
+    IFB_ENGINE_API bool    eng_map_get_wall_height      (const hnd_map h_map, f32& height_tiles);
     IFB_ENGINE_API bool    eng_map_get_dimensions       (const hnd_map h_map, u32& count_rows, u32& count_cols);
     IFB_ENGINE_API bool    eng_map_is_in_bounds         (const cmpnt_map_coords& coords);
     IFB_ENGINE_API bool    eng_map_chunk_get_dimensions (const hnd_map h_map, const u32 chunk_index, map_chunk_dims& dims);
