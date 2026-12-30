@@ -94,9 +94,6 @@ namespace ifb {
 
     // jig's sprites are laid out as 4 frames facing left, then 4 frames facing right
     static constexpr u32 GAME_JIG_FLY_FRAME_COUNT = 4;
-    
-    static constexpr u32 GAME_JIG_TRAIL_COLOR_PRIMARY   = 0x83A598FF;
-    static constexpr u32 GAME_JIG_TRAIL_COLOR_SECONDARY = 0x45858800;
 
     inline void         game_jig_set_term_velocity        (game_jig* jig, const f32 term_velocity);
     inline void         game_jig_begin_maneuver           (game_jig* jig, const game_jig_maneuver_type_e type);

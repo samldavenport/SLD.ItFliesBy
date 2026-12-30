@@ -262,7 +262,7 @@ The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprite
 | `INTRO-WALL-DOOR`, `INTRO-WALL-DOOR-OPEN` | 64 × 128 | The left wall at row 2, with the door closed, and with an empty doorway |
 | `INTRO-DOOR-SWING-0` to `-5` | 64 × 96 | The door swinging into the room |
 | `INTRO-DESK`, `INTRO-BED`, `INTRO-CHAIR` | 100 × 82, 128 × 58, 40 × 58 | The furniture |
-| `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in, only `-IDLE` is used so far |
+| `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in |
 
 Every frame of the box is the same size with the floor along its bottom edge, so it goes on one 1.5 × 1.5 tile quad that never moves. The hop is drawn into the frames. The timing it was drawn for:
 
@@ -271,6 +271,18 @@ Every frame of the box is the same size with the floor along its bottom edge, so
 | Shake, loops | 50 each |
 | Jump, crouch to landing | 80, 110, 50, 60, 110, 60, 90, 80 |
 | Burst, then stay on empty | 60, 110 |
+
+The box has placeholder sounds timed to those frames, Jig powering up inside of it:
+
+| Sound | Length | Used for |
+| --- | --- | --- |
+| `JIG-SHAKE-AI-TMP` | 0.4 s | 2 loops of the shake, a chirp on every frame |
+| `JIG-JUMP-1-AI-TMP` to `-3` | 0.62 s | One jump, each higher than the last. Started on the first jump frame, the power up starts as the box leaves the floor, and the thump is when it lands |
+| `JIG-BURST-AI-TMP` | 0.9 s | The box bursting open, then Jig taking off. It ends on the pitch `JIG-ZOOM-AWAY-AI-TMP` starts on |
+| `JIG-ZOOM-AWAY-AI-TMP` | 0.55 s | The start of the zoomies, Jig flying off. It picks up where the burst ends |
+| `JIG-ZOOM-1-AI-TMP` to `-3` | 0.45 s | One pass across the screen, with a doppler drop as he goes by. Start one every time `maneuver.accum` goes up, except for the way back, and take turns between the 3 |
+
+They're timed for zoomies at 20 tiles per second, the most the debug menu allows. A pass takes about 0.42 s then, and he's loudest halfway through. The passes can overlap, so each one needs its own voice, `game_audio_play_sfx` would skip some of them.
 
 The door swings towards the camera, so it covers the doorway and Connor can appear behind it. Set `door.is_open` and `game_scene_intro_door_update` plays the frames, forwards to open it and backwards to close it, and swaps the wall between `INTRO-WALL-DOOR` and `INTRO-WALL-DOOR-OPEN`. The frames are drawn in perspective for a quad 1 tile wide and 1.5 tall at column 0.5, row 3.1, so they don't line up anywhere else.
 
@@ -295,7 +307,18 @@ The rig doesn't have Connor until he stops, so the scene updates him itself and 
 | `carry` | He walks out with the box held ahead of him. The door closes behind him from column 1.5 |
 | `set_down` | He stops at column 2, and lowers the box to the floor at column 2.5, row 2.6 |
 
-Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`, which doesn't do anything yet. The keys stay locked, and nothing unlocks them until that phase is written. The box doesn't collide with anything.
+Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`. The box doesn't collide with anything.
+
+The rest plays on its own:
+
+| Phase | What happens |
+| --- | --- |
+| `box_bounces` | The music stops, holding its place. After `GAME_SCENE_INTRO_BOUNCE_PAUSE_S`, the box goes through `GAME_SCENE_INTRO_BOX_MOVES`: shake, shake, jump, jump, jump, shake. Each move has its frames, its sound, and how long the box rests after |
+| `jig_enters` | The box bursts open with sparks and bigger bits that fall back down, from two particle emitters in the colors of Jig's trail. Jig is created here (`game_scene_intro_jig_pop_out`), and springs up out of the box to hover over it. `has_jig` is set |
+| `jig_zoomies` | When the burst's sound ends (`GAME_SCENE_INTRO_BURST_S`), he crosses the screen `GAME_SCENE_INTRO_ZOOMIES_COUNT` times at `GAME_SCENE_INTRO_ZOOMIES_SPEED`, with a sound for each pass, and goes back over the box |
+| `jig_talks` | Doesn't do anything yet. Jig hovers over the box facing Connor, the music is still paused, and the keys stay locked |
+
+These sounds go through `game_scene_intro_play_sound`, which gives each one its own voice.
 
 `game_scene_intro_walk_connor` walks him to a spot in these steps. It's called every step, and returns true once he's there.
 
@@ -303,7 +326,7 @@ The keys are also locked from the end of his entrance until the second dialog is
 
 If the walk force changes, `GAME_SCENE_INTRO_ENTER_COL_COAST` has to change too, since a faster walk takes longer to stop.
 
-This is also the scene where Connor meets Jig, so the rig starts without either of them: `game_player_rig_init(rig, false, false)`. `game_player_rig::has_jig` and `has_connor` say whether the rig has them. `jig` isn't valid until it has him, but `connor` always is, he's just not updated or drawn. The other scenes pass `true` for both.
+This is also the scene where Connor meets Jig, so the rig starts without either of them: `game_player_rig_init(rig, false, false)`. Jig is added when he bursts out of the box. `game_player_rig::has_jig` and `has_connor` say whether the rig has them. `jig` isn't valid until it has him, but `connor` always is, he's just not updated or drawn. The other scenes pass `true` for both.
 
 Each piece of furniture is a block (`game_scene_intro_block_def`). A quad only has a front, so a block is two entities: its sprite on the front edge that doesn't collide with anything, and an invisible, immovable box over its whole footprint for Connor to bump into.
 

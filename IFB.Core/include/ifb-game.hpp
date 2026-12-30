@@ -99,6 +99,10 @@ namespace ifb {
         bool is_requested;  // cleared once the maneuver is executed
     };
 
+    // jig's trail fades from the first color to the second, the box he comes out of explodes in them too
+    static constexpr u32 GAME_JIG_TRAIL_COLOR_PRIMARY   = 0x83A598FF;
+    static constexpr u32 GAME_JIG_TRAIL_COLOR_SECONDARY = 0x45858800;
+
     struct game_jig {
         entity_id                    id;
         entity_id                    anchor_id;

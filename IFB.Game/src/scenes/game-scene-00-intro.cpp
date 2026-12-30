@@ -82,7 +82,8 @@ namespace ifb {
         game_scene_intro_phase_e_connor_reads_letter = 8,
         game_scene_intro_phase_e_box_bounces         = 9,
         game_scene_intro_phase_e_jig_enters          = 10,
-        game_scene_intro_phase_e_jig_talks           = 11
+        game_scene_intro_phase_e_jig_zoomies         = 11,
+        game_scene_intro_phase_e_jig_talks           = 12
     };
 
     static const game_block_entity_def GAME_SCENE_INTRO_BLOCKS[game_scene_intro_block_e_count] = {
@@ -141,6 +142,90 @@ namespace ifb {
     static constexpr f32 GAME_SCENE_INTRO_CARRY_SPEED = 1.2f;
     static constexpr f32 GAME_SCENE_INTRO_WALK_ARRIVE = 0.04f;
 
+    // the music stops when connor is done with the letter, and it's quiet this long before the box moves
+    static constexpr f32 GAME_SCENE_INTRO_BOUNCE_PAUSE_S = 1.0f;
+
+    struct game_scene_intro_box_frame {
+        const cchar* sprite;
+        f32          time_s;
+    };
+
+    // what the box looks like when it's still
+    static const cchar* GAME_SCENE_INTRO_BOX_SPRITE_IDLE = "INTRO-PRESENT-IDLE-AI-TMP";
+
+    // the sounds are timed to these frames, a shake is 2 loops of its animation
+    static constexpr u32 GAME_SCENE_INTRO_BOX_FRAME_COUNT = 8;
+    static const game_scene_intro_box_frame GAME_SCENE_INTRO_BOX_SHAKE[GAME_SCENE_INTRO_BOX_FRAME_COUNT] = {
+        { "INTRO-PRESENT-SHAKE-0-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-SHAKE-1-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-SHAKE-2-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-SHAKE-3-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-SHAKE-0-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-SHAKE-1-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-SHAKE-2-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-SHAKE-3-AI-TMP", 0.05f }
+    };
+    static const game_scene_intro_box_frame GAME_SCENE_INTRO_BOX_JUMP[GAME_SCENE_INTRO_BOX_FRAME_COUNT] = {
+        { "INTRO-PRESENT-JUMP-0-AI-TMP", 0.08f },
+        { "INTRO-PRESENT-JUMP-1-AI-TMP", 0.11f },
+        { "INTRO-PRESENT-JUMP-2-AI-TMP", 0.05f },
+        { "INTRO-PRESENT-JUMP-3-AI-TMP", 0.06f },
+        { "INTRO-PRESENT-JUMP-4-AI-TMP", 0.11f },
+        { "INTRO-PRESENT-JUMP-5-AI-TMP", 0.06f },
+        { "INTRO-PRESENT-JUMP-6-AI-TMP", 0.09f },
+        { "INTRO-PRESENT-JUMP-7-AI-TMP", 0.08f }
+    };
+
+    // everything the box does before it bursts open, in order
+    struct game_scene_intro_box_move {
+        const game_scene_intro_box_frame* frames;
+        const cchar*                      sound;
+        f32                               rest_s; // how long it's still for after
+    };
+    static constexpr u32 GAME_SCENE_INTRO_BOX_MOVE_COUNT = 6;
+    static const game_scene_intro_box_move GAME_SCENE_INTRO_BOX_MOVES[GAME_SCENE_INTRO_BOX_MOVE_COUNT] = {
+        { GAME_SCENE_INTRO_BOX_SHAKE, "JIG-SHAKE-AI-TMP",  0.35f },
+        { GAME_SCENE_INTRO_BOX_SHAKE, "JIG-SHAKE-AI-TMP",  0.35f },
+        { GAME_SCENE_INTRO_BOX_JUMP,  "JIG-JUMP-1-AI-TMP", 0.10f },
+        { GAME_SCENE_INTRO_BOX_JUMP,  "JIG-JUMP-2-AI-TMP", 0.10f },
+        { GAME_SCENE_INTRO_BOX_JUMP,  "JIG-JUMP-3-AI-TMP", 0.35f },
+        { GAME_SCENE_INTRO_BOX_SHAKE, "JIG-SHAKE-AI-TMP",  0.00f }
+    };
+
+    // the box bursts open, and jig pops out as the lid flies off
+    // he hovers over it until the burst's sound is over, then he's off
+    static constexpr f32 GAME_SCENE_INTRO_BURST_LID_S     = 0.06f;
+    static constexpr f32 GAME_SCENE_INTRO_BURST_OPEN_S    = 0.17f;
+    static constexpr f32 GAME_SCENE_INTRO_BURST_S         = 0.9f;
+    static constexpr f32 GAME_SCENE_INTRO_JIG_ROW         = 2.55f; // between connor and the front of the box
+    static constexpr f32 GAME_SCENE_INTRO_JIG_START       = 0.4f;  // how high he starts and hovers, in tiles
+    static constexpr f32 GAME_SCENE_INTRO_JIG_HOVER       = 1.35f;
+    static constexpr f32 GAME_SCENE_INTRO_JIG_POP_SPEED   = 0.8f;  // units a second
+
+    // the zoom sounds are timed for this speed, in tiles a second
+    static constexpr u32 GAME_SCENE_INTRO_ZOOMIES_COUNT = 9;
+    static constexpr u32 GAME_SCENE_INTRO_ZOOMIES_SPEED = 20;
+
+    // jig sounds different each time he goes by
+    static constexpr u32 GAME_SCENE_INTRO_ZOOM_SOUND_COUNT = 3;
+    static const cchar* GAME_SCENE_INTRO_ZOOM_SOUNDS[GAME_SCENE_INTRO_ZOOM_SOUND_COUNT] = {
+        "JIG-ZOOM-1-AI-TMP",
+        "JIG-ZOOM-2-AI-TMP",
+        "JIG-ZOOM-3-AI-TMP"
+    };
+
+    // the explosion is sparks, and bigger bits that fall back down, in the colors of jig's trail
+    enum game_scene_intro_burst_e {
+        game_scene_intro_burst_e_sparks    = 0,
+        game_scene_intro_burst_e_bits      = 1,
+        game_scene_intro_burst_e_count     = 2
+    };
+
+    struct game_scene_intro_burst {
+        entity_id            id;
+        hnd_particle_emitter h_emitter;
+    };
+
     // the steps of carrying the box in, in order
     IFB_U32(game_scene_intro_carry_u32)
     enum game_scene_intro_carry_e {
@@ -182,6 +267,10 @@ namespace ifb {
         f32                        dt_s;
         game_scene_intro_door      door;
         game_scene_intro_box       box;
+        u32                        box_move;      // only used in box_bounces, the move it's on, or the count before the first
+        f32                        box_timer_s;   // the time spent in the move
+        u32                        zoomies_accum; // only used in jig_zoomies, how many passes have had their sound
+        game_scene_intro_burst     bursts[game_scene_intro_burst_e_count];
         game_block_entity          blocks[game_scene_intro_block_e_count];
     } static * _scene_intro;
 
@@ -206,6 +295,15 @@ namespace ifb {
     inline void game_scene_intro_phase_6_answers_door  (void);
     inline void game_scene_intro_phase_7_carries_box   (void);
     inline void game_scene_intro_phase_8_reads_letter  (void);
+    inline void game_scene_intro_phase_9_box_bounces   (void);
+    inline void game_scene_intro_phase_10_jig_enters   (void);
+    inline void game_scene_intro_phase_11_jig_zoomies  (void);
+    inline void game_scene_intro_box_start_move        (game_scene_intro* intro, const u32 move);
+    inline void game_scene_intro_box_set_sprite        (game_scene_intro_box* box, const cchar* sprite);
+    inline bool game_scene_intro_burst_create          (game_scene_intro* intro);
+    inline void game_scene_intro_burst_start           (game_scene_intro* intro);
+    inline void game_scene_intro_jig_pop_out           (game_scene_intro* intro);
+    inline void game_scene_intro_play_sound            (const cchar* sound);
 
     IFB_GAME void
     game_scene_intro_enter(
@@ -226,6 +324,9 @@ namespace ifb {
         intro->enter_step    = game_scene_intro_step_e_open_door;
         intro->carry_step    = game_scene_intro_carry_e_doorway;
         intro->carry_timer_s = 0.0f;
+        intro->box_move      = GAME_SCENE_INTRO_BOX_MOVE_COUNT;
+        intro->box_timer_s   = 0.0f;
+        intro->zoomies_accum = 0;
         ctx->player_rig = &intro->rig;
         ctx->map        = &intro->map;
 
@@ -250,7 +351,7 @@ namespace ifb {
         intro->box.is_visible = false;
         intro->box.id         = game_scene_intro_spawn_quad(
             "INTRO-BOX",
-            "INTRO-PRESENT-IDLE-AI-TMP",
+            GAME_SCENE_INTRO_BOX_SPRITE_IDLE,
             intro->map.eng_hnd,
             GAME_SCENE_INTRO_BOX_COL,
             GAME_SCENE_INTRO_BOX_ROW,
@@ -258,6 +359,7 @@ namespace ifb {
             GAME_SCENE_INTRO_BOX_QUAD_SIZE
         );
         did_spawn &= (intro->box.id != ENTITY_ID_INVALID);
+        did_spawn &= game_scene_intro_burst_create(intro);
         assert(did_spawn);
         (void)did_spawn;
 
@@ -319,6 +421,9 @@ namespace ifb {
         }
         if (_scene_intro->box.is_visible) {
             (void)eng_entity_render(_scene_intro->box.id);
+        }
+        for (u32 i_burst = 0; i_burst < game_scene_intro_burst_e_count; ++i_burst) {
+            (void)eng_entity_render(_scene_intro->bursts[i_burst].id);
         }
     }
 
@@ -514,6 +619,9 @@ namespace ifb {
             case (game_scene_intro_phase_e_connor_answers_door): game_scene_intro_phase_6_answers_door  (); break;
             case (game_scene_intro_phase_e_connor_carries_box):  game_scene_intro_phase_7_carries_box   (); break;
             case (game_scene_intro_phase_e_connor_reads_letter): game_scene_intro_phase_8_reads_letter  (); break;
+            case (game_scene_intro_phase_e_box_bounces):         game_scene_intro_phase_9_box_bounces   (); break;
+            case (game_scene_intro_phase_e_jig_enters):          game_scene_intro_phase_10_jig_enters   (); break;
+            case (game_scene_intro_phase_e_jig_zoomies):         game_scene_intro_phase_11_jig_zoomies  (); break;
             default:                                             game_scene_intro_phase_0_free_play     (); break;
         }
     }
@@ -768,7 +876,236 @@ namespace ifb {
         if (!game_dialog_is_open()) {
             _scene_intro->phase         = game_scene_intro_phase_e_box_bounces;
             _scene_intro->phase_timer_s = 0.0f;
+            game_audio_pause_music(_game_ctx);
         }
+    }
+
+    inline void
+    game_scene_intro_phase_9_box_bounces(
+        void) {
+
+        game_scene_intro* intro = _scene_intro;
+
+        // it's quiet for a moment first
+        if (intro->box_move == GAME_SCENE_INTRO_BOX_MOVE_COUNT) {
+            if (intro->phase_timer_s < GAME_SCENE_INTRO_BOUNCE_PAUSE_S) return;
+            game_scene_intro_box_start_move(intro, 0);
+            return;
+        }
+
+        // the frame for the time, the box is still once they're over
+        const game_scene_intro_box_move& move = GAME_SCENE_INTRO_BOX_MOVES[intro->box_move];
+        intro->box_timer_s += intro->dt_s;
+
+        const cchar* sprite     = GAME_SCENE_INTRO_BOX_SPRITE_IDLE;
+        f32          time_end_s = 0.0f;
+        for (u32 i_frame = 0; i_frame < GAME_SCENE_INTRO_BOX_FRAME_COUNT; ++i_frame) {
+            time_end_s += move.frames[i_frame].time_s;
+            if (intro->box_timer_s < time_end_s) {
+                sprite = move.frames[i_frame].sprite;
+                break;
+            }
+        }
+        if (intro->box_timer_s < time_end_s + move.rest_s) {
+            game_scene_intro_box_set_sprite(&intro->box, sprite);
+            return;
+        }
+
+        const u32 move_next = intro->box_move + 1;
+        if (move_next < GAME_SCENE_INTRO_BOX_MOVE_COUNT) {
+            game_scene_intro_box_start_move(intro, move_next);
+            return;
+        }
+
+        // that was the last one, the box bursts open
+        intro->phase         = game_scene_intro_phase_e_jig_enters;
+        intro->phase_timer_s = 0.0f;
+        game_scene_intro_box_set_sprite (&intro->box, "INTRO-PRESENT-BURST-0-AI-TMP");
+        game_scene_intro_burst_start    (intro);
+        game_scene_intro_play_sound     ("JIG-BURST-AI-TMP");
+    }
+
+    inline void
+    game_scene_intro_phase_10_jig_enters(
+        void) {
+
+        game_scene_intro* intro = _scene_intro;
+        if (intro->phase_timer_s < GAME_SCENE_INTRO_BURST_LID_S) return;
+
+        // jig pops out with the lid
+        if (!intro->rig.has_jig) {
+            game_scene_intro_jig_pop_out(intro);
+        }
+
+        // the emitters keep going until they're stopped, everything is out by now and none of it has faded yet
+        for (u32 i_burst = 0; i_burst < game_scene_intro_burst_e_count; ++i_burst) {
+            (void)eng_particle_emitter_stop(intro->bursts[i_burst].h_emitter);
+        }
+
+        const bool is_open = (intro->phase_timer_s >= GAME_SCENE_INTRO_BURST_OPEN_S);
+        game_scene_intro_box_set_sprite(&intro->box, is_open ? "INTRO-PRESENT-EMPTY-AI-TMP" : "INTRO-PRESENT-BURST-1-AI-TMP");
+
+        // he takes off as the burst's sound ends, the next one picks up from it
+        if (intro->phase_timer_s >= GAME_SCENE_INTRO_BURST_S) {
+            intro->phase         = game_scene_intro_phase_e_jig_zoomies;
+            intro->phase_timer_s = 0.0f;
+            intro->zoomies_accum = 0;
+            game_jig_execute_maneuver_zoomies(&intro->rig.jig, GAME_SCENE_INTRO_ZOOMIES_COUNT, GAME_SCENE_INTRO_ZOOMIES_SPEED);
+            game_scene_intro_play_sound("JIG-ZOOM-AWAY-AI-TMP");
+        }
+    }
+
+    inline void
+    game_scene_intro_phase_11_jig_zoomies(
+        void) {
+
+        game_scene_intro* intro = _scene_intro;
+        game_jig*         jig   = &intro->rig.jig;
+
+        // he's back over the box
+        if (!game_jig_is_executing_maneuver(jig)) {
+            intro->phase         = game_scene_intro_phase_e_jig_talks;
+            intro->phase_timer_s = 0.0f;
+            return;
+        }
+
+        // a sound for every time he crosses the screen, but not for the way back
+        const u32 accum = jig->maneuver.accum;
+        if (accum == intro->zoomies_accum) return;
+        intro->zoomies_accum = accum;
+        if (accum <= GAME_SCENE_INTRO_ZOOMIES_COUNT) {
+            game_scene_intro_play_sound(GAME_SCENE_INTRO_ZOOM_SOUNDS[(accum - 1) % GAME_SCENE_INTRO_ZOOM_SOUND_COUNT]);
+        }
+    }
+
+    inline void
+    game_scene_intro_box_start_move(
+        game_scene_intro* intro,
+        const u32         move) {
+
+        intro->box_move    = move;
+        intro->box_timer_s = 0.0f;
+        game_scene_intro_box_set_sprite (&intro->box, GAME_SCENE_INTRO_BOX_MOVES[move].frames[0].sprite);
+        game_scene_intro_play_sound     (GAME_SCENE_INTRO_BOX_MOVES[move].sound);
+    }
+
+    inline void
+    game_scene_intro_box_set_sprite(
+        game_scene_intro_box* box,
+        const cchar*          sprite) {
+
+        const bool did_set = eng_entity_set_sprite(box->id, GAME_SCENE_INTRO_ATLAS, sprite);
+        assert(did_set);
+        (void)did_set;
+    }
+
+    // the explosion waits where the box is set down, each emitter needs an entity to be drawn
+    inline bool
+    game_scene_intro_burst_create(
+        game_scene_intro* intro) {
+
+        cmpnt_map_coords coords;
+        coords.h_map = intro->map.eng_hnd;
+        coords.col_x = GAME_SCENE_INTRO_BOX_COL;
+        coords.lvl_y = 0.0f;
+        coords.row_z = GAME_SCENE_INTRO_BOX_ROW;
+
+        cmpnt_position pos;
+        if (!eng_map_get_pos_from_coords(coords, pos)) return(false);
+        pos.y += 0.5f * config::map_tile_unit_size;
+
+        // both go up and out, and fade before they'd fall through the floor
+        particle_parabolic_props props_sparks;
+        props_sparks.velocity       = { 0.0f,  1.1f, 0.0f };
+        props_sparks.gravity        = { 0.0f, -0.5f, 0.0f };
+        props_sparks.spread_degrees = 85.0f;
+
+        particle_parabolic_props props_bits;
+        props_bits.velocity       = { 0.0f,  1.0f, 0.0f };
+        props_bits.gravity        = { 0.0f, -2.4f, 0.0f };
+        props_bits.spread_degrees = 40.0f;
+
+        auto& sparks    = intro->bursts[game_scene_intro_burst_e_sparks];
+        auto& bits      = intro->bursts[game_scene_intro_burst_e_bits];
+        sparks.id           = eng_entity_create("INTRO-BURST-SPARKS");
+        bits.id             = eng_entity_create("INTRO-BURST-BITS");
+        sparks.h_emitter    = eng_particle_emitter_create_parabolic ("INTRO-BURST-SPARKS",    96, 550.0f, 0.0f, 0.08f, 0.012f, 0.012f, GAME_JIG_TRAIL_COLOR_PRIMARY, GAME_JIG_TRAIL_COLOR_SECONDARY, props_sparks);
+        bits.h_emitter      = eng_particle_emitter_create_parabolic ("INTRO-BURST-BITS",      48, 650.0f, 0.0f, 0.06f, 0.018f, 0.014f, GAME_JIG_TRAIL_COLOR_PRIMARY, GAME_JIG_TRAIL_COLOR_SECONDARY, props_bits);
+
+        bool did_create = true;
+        for (u32 i_burst = 0; i_burst < game_scene_intro_burst_e_count; ++i_burst) {
+
+            const auto& burst = intro->bursts[i_burst];
+            if (burst.id == ENTITY_ID_INVALID || burst.h_emitter == INVALID_HANDLE) return(false);
+
+            cmpnt_particle_emitter emitter;
+            emitter.hnd = burst.h_emitter;
+            did_create &= eng_entity_add_components         (burst.id, cmpnt_type_e_position | cmpnt_type_e_particle_emitter);
+            did_create &= eng_cmpnt_update_position         (burst.id, pos);
+            did_create &= eng_cmpnt_update_particle_emitter (burst.id, emitter);
+        }
+        return(did_create);
+    }
+
+    inline void
+    game_scene_intro_burst_start(
+        game_scene_intro* intro) {
+
+        for (u32 i_burst = 0; i_burst < game_scene_intro_burst_e_count; ++i_burst) {
+            const auto& burst = intro->bursts[i_burst];
+
+            cmpnt_position pos;
+            bool did_start = eng_cmpnt_lookup_position(burst.id, pos);
+            did_start &= eng_particle_emitter_start(burst.h_emitter, pos);
+            assert(did_start);
+            (void)did_start;
+        }
+    }
+
+    // the rig has jig from here on, he starts inside of the box and springs up over it
+    inline void
+    game_scene_intro_jig_pop_out(
+        game_scene_intro* intro) {
+
+        game_jig* jig = &intro->rig.jig;
+        game_jig_init(jig);
+
+        // he hovers over the box instead of going to connor
+        const f32 tile = config::map_tile_unit_size;
+        cmpnt_map_coords coords;
+        coords.h_map = intro->map.eng_hnd;
+        coords.col_x = GAME_SCENE_INTRO_BOX_COL;
+        coords.lvl_y = 0.0f;
+        coords.row_z = GAME_SCENE_INTRO_JIG_ROW;
+        bool did_spawn = game_jig_spawn(jig, coords);
+        game_jig_set_following(jig, false);
+
+        cmpnt_position pos;
+        did_spawn &= eng_map_get_pos_from_coords(coords, pos);
+        const f32 floor_y = pos.y;
+
+        pos.y          = floor_y + (GAME_SCENE_INTRO_JIG_HOVER * tile);
+        jig->hover_pos = pos;
+        did_spawn     &= eng_cmpnt_update_position (jig->anchor_id, pos);
+        did_spawn     &= eng_cmpnt_snap_position   (jig->anchor_id);
+
+        const cmpnt_velocity vel = { 0.0f, GAME_SCENE_INTRO_JIG_POP_SPEED, 0.0f };
+        pos.y      = floor_y + (GAME_SCENE_INTRO_JIG_START * tile);
+        did_spawn &= eng_cmpnt_update_position (jig->id, pos);
+        did_spawn &= eng_cmpnt_update_velocity (jig->id, vel);
+        did_spawn &= eng_cmpnt_snap_position   (jig->id);
+        assert(did_spawn);
+        (void)did_spawn;
+
+        intro->rig.has_jig = true;
+    }
+
+    // each sound gets its own voice, game_audio_play_sfx skips one while the last is still playing
+    inline void
+    game_scene_intro_play_sound(
+        const cchar* sound) {
+
+        (void)eng_audio_sound_play(sound, audio_group_e_sfx, GAME_BOOP_VOLUME, false);
     }
 
     // pushes connor towards a spot, call it every step, true once he's there

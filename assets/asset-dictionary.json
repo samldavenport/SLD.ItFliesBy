@@ -124,6 +124,15 @@
         { "name": "BOOP", "path": "sounds/boop.wav" },
         { "name": "AMBIENT-LOOP", "path": "sounds/ambient-loop.wav" },
         { "name": "INTRO-LOOP-AI-TMP", "path": "sounds/intro-loop.wav" },
-        { "name": "KNOCK-3-AI-TMP", "path": "sounds/knock-3.wav" }
+        { "name": "KNOCK-3-AI-TMP", "path": "sounds/knock-3.wav" },
+        { "name": "JIG-SHAKE-AI-TMP", "path": "sounds/jig-shake.wav" },
+        { "name": "JIG-JUMP-1-AI-TMP", "path": "sounds/jig-jump-1.wav" },
+        { "name": "JIG-JUMP-2-AI-TMP", "path": "sounds/jig-jump-2.wav" },
+        { "name": "JIG-JUMP-3-AI-TMP", "path": "sounds/jig-jump-3.wav" },
+        { "name": "JIG-BURST-AI-TMP", "path": "sounds/jig-burst.wav" },
+        { "name": "JIG-ZOOM-AWAY-AI-TMP", "path": "sounds/jig-zoom-away.wav" },
+        { "name": "JIG-ZOOM-1-AI-TMP", "path": "sounds/jig-zoom-1.wav" },
+        { "name": "JIG-ZOOM-2-AI-TMP", "path": "sounds/jig-zoom-2.wav" },
+        { "name": "JIG-ZOOM-3-AI-TMP", "path": "sounds/jig-zoom-3.wav" }
     ]
 }
