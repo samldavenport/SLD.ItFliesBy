@@ -80,7 +80,8 @@ namespace ifb {
         // set before the first scene enters, the collision procs read it
         _game_ctx = ctx;
 
-        game_scene_init(ctx, game_scene_id_e_dev);
+        // no scene to start with, pick one from game > scenes or game > testing
+        game_scene_init(ctx, game_scene_id_e_none);
 
         return(ctx);
     }

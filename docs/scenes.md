@@ -195,7 +195,7 @@ The fade's time step is capped at `GAME_SCENE_FADE_MAX_DT` (1/30 s), so a long f
 
 The new scene enters a frame after the transition because entity IDs are a hash of the entity's name, and creating an entity whose name is already taken asserts. The old scene's entities, like `CONNOR`, are only destroyed at the start of the next frame, so a scene can't create its own `CONNOR` until then.
 
-`game_scene_init` enters the first scene right away, since nothing is running yet, and fades it in from black.
+`game_scene_init` enters the first scene right away, since nothing is running yet, and fades it in from black. With `game_scene_id_e_none`, which is what the game passes for now, it starts without a scene: only the engine's default scene is running, and the screen only shows the engine's grid until a scene is requested.
 
 ### Arrivals
 
@@ -252,7 +252,7 @@ The intro (`IFB.Game/src/scenes/game-scene-00-intro.cpp`, engine scene `INTRO`, 
 
 ### The Dev Scene
 
-The dev scene (`IFB.Game/src/tests/game-scene-dev.cpp`, engine scene `DEV`) is the first scene. Its `enter` loads `DEV-MAP` and its parallax, and spawns the player rig, the four boxes, Rose, and a [trigger](#scene-triggers) on the wall along the top of the first chunk that goes to Cliff Town. The rig is created with `game_player_rig_init` and put on the map with `game_player_rig_place` (a map, chunk, and tile in the chunk, the same addressing as the boxes and NPCs) at the [arrival](#arrivals), or at chunk 0, tile 5, 5 between the boxes. `game_player_rig_place` can also be called again to move the rig. Its state is one `game_scene_dev` struct in its scene memory. The scene owns `DEV-MAP`, so the engine destroys it with the scene, and entering again can load it under the same name.
+The dev scene (`IFB.Game/src/tests/game-scene-dev.cpp`, engine scene `DEV`) is where the game's features are tried out. Its `enter` loads `DEV-MAP` and its parallax, and spawns the player rig, the four boxes, Rose, and a [trigger](#scene-triggers) on the wall along the top of the first chunk that goes to Cliff Town. The rig is created with `game_player_rig_init` and put on the map with `game_player_rig_place` (a map, chunk, and tile in the chunk, the same addressing as the boxes and NPCs) at the [arrival](#arrivals), or at chunk 0, tile 5, 5 between the boxes. `game_player_rig_place` can also be called again to move the rig. Its state is one `game_scene_dev` struct in its scene memory. The scene owns `DEV-MAP`, so the engine destroys it with the scene, and entering again can load it under the same name.
 
 ### Cliff Town
 

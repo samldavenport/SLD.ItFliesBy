@@ -42,13 +42,14 @@ namespace ifb {
     inline void game_scene_finish_switch (game_context* ctx);
 
     // nothing is running yet, so the first scene enters right away, and fades in from black
+    // with none, the game starts without a scene, and waits for one to be requested
     IFB_GAME void
     game_scene_init(
         game_context*         ctx,
         const game_scene_id_e first) {
 
         assert(ctx);
-        assert(first > game_scene_id_e_none && first < game_scene_id_e_count);
+        assert(first >= game_scene_id_e_none && first < game_scene_id_e_count);
 
         _scene = &ctx->scene;
         _scene->active         = game_scene_id_e_none;
@@ -59,6 +60,8 @@ namespace ifb {
         _scene->h_next         = INVALID_HANDLE;
         _scene->has_arrival    = false;
         _scene->npc_keep_count = 0;
+
+        if (first == game_scene_id_e_none) return;
 
         const bool did_request = game_scene_request(first);
         assert(did_request);
@@ -97,8 +100,11 @@ namespace ifb {
         // in case nothing applied it yet this pass
         game_scene_apply_pending_switch(ctx);
 
-        assert(_scene->active.val > game_scene_id_e_none && _scene->active.val < game_scene_id_e_count);
-        GAME_SCENE_PROCS[_scene->active.val].update_and_render(ctx);
+        // none is active until the first one is requested, the fade still has to run for it
+        assert(_scene->active.val < game_scene_id_e_count);
+        if (_scene->active != game_scene_id_e_none) {
+            GAME_SCENE_PROCS[_scene->active.val].update_and_render(ctx);
+        }
 
         f32 dt_s = eng_system_get_delta_time_s();
         if (dt_s < 0.0f)                   dt_s = 0.0f;
