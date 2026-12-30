@@ -164,22 +164,33 @@ endif()
 # GAME
 #--------------------------------------------------------------------
 
+# core is the game's systems, scenes is the real game scenes, tests is the test scenes
+set(IFB_GAME_SOURCE_DIRS
+    IFB.Game/src/core
+    IFB.Game/src/scenes
+    IFB.Game/src/tests
+)
+
 # unity build: game-win32-main.cpp includes the other source files
-file(GLOB IFB_GAME_UNITY_SOURCES CONFIGURE_DEPENDS IFB.Game/src/*.cpp)
+set(IFB_GAME_UNITY_GLOBS "")
+foreach(DIR ${IFB_GAME_SOURCE_DIRS})
+    list(APPEND IFB_GAME_UNITY_GLOBS ${DIR}/*.cpp)
+endforeach()
+file(GLOB IFB_GAME_UNITY_SOURCES CONFIGURE_DEPENDS ${IFB_GAME_UNITY_GLOBS})
 list(REMOVE_ITEM IFB_GAME_UNITY_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/IFB.Game/src/game-win32-main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/IFB.Game/src/core/game-win32-main.cpp
 )
 
 add_executable(ifb WIN32)
 
 target_sources(ifb PRIVATE
-    IFB.Game/src/game-win32-main.cpp
+    IFB.Game/src/core/game-win32-main.cpp
     ${IFB_GAME_UNITY_SOURCES}
 )
 set_source_files_properties(${IFB_GAME_UNITY_SOURCES} PROPERTIES HEADER_FILE_ONLY ON)
 
 target_include_directories(ifb PRIVATE
-    IFB.Game/src
+    ${IFB_GAME_SOURCE_DIRS}
     ${Stb_INCLUDE_DIR}
 )
 

@@ -164,7 +164,7 @@ The backdrop stands just behind the far edge of the map being drawn, so nothing 
 
 ## In the Game
 
-The game runs one scene at a time (`IFB.Game/src/game-scene.cpp`). Each one has an ID in `game_scene_id_e`, an engine scene name in `GAME_SCENE_NAMES`, and three procs in the `GAME_SCENE_PROCS` table:
+The game runs one scene at a time (`IFB.Game/src/core/game-scene.cpp`). Each one has an ID in `game_scene_id_e`, an engine scene name in `GAME_SCENE_NAMES`, and three procs in the `GAME_SCENE_PROCS` table:
 
 | Proc | When it runs | What it does |
 | --- | --- | --- |
@@ -248,15 +248,15 @@ The NPCs passed to `game_scene_request` in `npc_keep` are kept through the switc
 
 ### The Dev Scene
 
-The dev scene (`IFB.Game/src/game-scene-dev.cpp`, engine scene `DEV`) is the first scene. Its `enter` loads `DEV-MAP` and its parallax, and spawns the player rig, the four boxes, Rose, and a [trigger](#scene-triggers) on the wall along the top of the first chunk that goes to Cliff Town. The rig is created with `game_player_rig_init` and put on the map with `game_player_rig_place` (a map, chunk, and tile in the chunk, the same addressing as the boxes and NPCs) at the [arrival](#arrivals), or at chunk 0, tile 5, 5 between the boxes. `game_player_rig_place` can also be called again to move the rig. Its state is one `game_scene_dev` struct in its scene memory. The scene owns `DEV-MAP`, so the engine destroys it with the scene, and entering again can load it under the same name.
+The dev scene (`IFB.Game/src/tests/game-scene-dev.cpp`, engine scene `DEV`) is the first scene. Its `enter` loads `DEV-MAP` and its parallax, and spawns the player rig, the four boxes, Rose, and a [trigger](#scene-triggers) on the wall along the top of the first chunk that goes to Cliff Town. The rig is created with `game_player_rig_init` and put on the map with `game_player_rig_place` (a map, chunk, and tile in the chunk, the same addressing as the boxes and NPCs) at the [arrival](#arrivals), or at chunk 0, tile 5, 5 between the boxes. `game_player_rig_place` can also be called again to move the rig. Its state is one `game_scene_dev` struct in its scene memory. The scene owns `DEV-MAP`, so the engine destroys it with the scene, and entering again can load it under the same name.
 
 ### Cliff Town
 
-Cliff town (`IFB.Game/src/game-scene-cliff-town.cpp`, engine scene `CLIFF-TOWN`) loads the `CLIFF-TOWN` map (`assets/maps/cliff-town.json`) and the cliffs parallax, and places the player rig at the [arrival](#arrivals), or on the road across the middle of the map (chunk 0, tile 12, 12). Walking off the west end of the road, through a trigger on the map's edge, goes back to the dev scene. Its state is one `game_scene_cliff_town` struct in its scene memory. Switch to it with `game_scene_request(game_scene_id_e_cliff_town)`, by walking through the dev scene's door, or from **Game > Scenes** in the GUI.
+Cliff town (`IFB.Game/src/tests/game-scene-cliff-town.cpp`, engine scene `CLIFF-TOWN`) loads the `CLIFF-TOWN` map (`assets/maps/cliff-town.json`) and the cliffs parallax, and places the player rig at the [arrival](#arrivals), or on the road across the middle of the map (chunk 0, tile 12, 12). Walking off the west end of the road, through a trigger on the map's edge, goes back to the dev scene. Its state is one `game_scene_cliff_town` struct in its scene memory. Switch to it with `game_scene_request(game_scene_id_e_cliff_town)`, by walking through the dev scene's door, or from **Game > Scenes** in the GUI.
 
 ### The Physics Test
 
-The physics test (`IFB.Game/src/game-scene-physics.cpp`, `game_scene_id_e_physics`) is a stress test for [physics](physics.md). It builds a walled arena map (32 × 20 tiles in one chunk, with a ring of wood tiles under the walls) and fills it with quads that fly off in random directions and ricochet off of each other and the walls. The quads have no drag and no top speed, so only collisions change their speed. The walls are invisible, immovable boxes whose masks only collide with the quads.
+The physics test (`IFB.Game/src/tests/game-scene-physics.cpp`, `game_scene_id_e_physics`) is a stress test for [physics](physics.md). It builds a walled arena map (32 × 20 tiles in one chunk, with a ring of wood tiles under the walls) and fills it with quads that fly off in random directions and ricochet off of each other and the walls. The quads have no drag and no top speed, so only collisions change their speed. The walls are invisible, immovable boxes whose masks only collide with the quads.
 
 Open it from **Game > Testing > Physics** in the GUI. While it's the active scene, the **Physics Test** window is open:
 
@@ -269,7 +269,7 @@ The settings and readouts are in `game_phys_test` (`ifb-game.hpp`). `game_contex
 
 ### The UI Test
 
-The UI test (`IFB.Game/src/game-scene-ui-test.cpp`, `game_scene_id_e_ui_test`) has one of every [in-game UI](ui.md) control, wired to a preview swatch so you can see them work. It has no map or entities, only the screen layer. Open it from **Game > Testing > UI**. See [The UI Test Scene](ui.md#the-ui-test-scene).
+The UI test (`IFB.Game/src/tests/game-scene-ui-test.cpp`, `game_scene_id_e_ui_test`) has one of every [in-game UI](ui.md) control, wired to a preview swatch so you can see them work. It has no map or entities, only the screen layer. Open it from **Game > Testing > UI**. See [The UI Test Scene](ui.md#the-ui-test-scene).
 
 ### Switching from the GUI
 

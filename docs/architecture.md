@@ -19,9 +19,17 @@ Each module compiles as a single translation unit:
 | --- | --- |
 | IFB.Engine | `IFB.Engine/src/engine/eng.cpp` |
 | IFB.GUI | `IFB.GUI/src/gui.cpp` |
-| IFB.Game | `IFB.Game/src/game-win32-main.cpp` |
+| IFB.Game | `IFB.Game/src/core/game-win32-main.cpp` |
 
 CMake globs the other `.cpp` files and marks them `HEADER_FILE_ONLY`, so they show up in the IDE but only build through the unity file. A new source file has to be `#include`d from the unity file to be compiled.
+
+The game's source is split into three folders in `IFB.Game/src`. They're all on the include path, so files include each other by name alone:
+
+| Folder | Contents |
+| --- | --- |
+| `core` | The entry point and the game's systems: the context, Connor, NPCs, audio, UI, dialog, and scene switching |
+| `scenes` | The real game scenes |
+| `tests` | The test scenes: dev, Cliff Town, physics, and UI |
 
 ## Startup
 

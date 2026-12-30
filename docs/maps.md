@@ -50,7 +50,7 @@ for (u32 col = 0; col < 10; ++col) {
 eng_map_render(h_map);
 ```
 
-Maps can also be described in a JSON file and loaded from the asset database with `eng_map_load("DEV-MAP")`, which is how the dev scene gets its map (`IFB.Game/src/game-scene-dev.cpp`). See [Map Format](map-format.md).
+Maps can also be described in a JSON file and loaded from the asset database with `eng_map_load("DEV-MAP")`, which is how the dev scene gets its map (`IFB.Game/src/tests/game-scene-dev.cpp`). See [Map Format](map-format.md).
 
 ### Map Size
 

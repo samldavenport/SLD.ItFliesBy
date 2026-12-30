@@ -11,7 +11,9 @@ CompileFlags:
     - -I../../IFB.Core/include
     - -I../../IFB.Engine/include
     - -I../../IFB.GUI/src
-    - -I../../IFB.Game/src
+    - -I../../IFB.Game/src/core
+    - -I../../IFB.Game/src/scenes
+    - -I../../IFB.Game/src/tests
     - -I../../SLD.Core/include
     - -I../../SLD.OpenGL/include
     - -I../../SLD.Math/include
