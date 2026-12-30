@@ -259,7 +259,8 @@ The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprite
 | `INTRO-FLOOR-<row>-<col>-AI-TMP` | 64 × 64 | The floor, one picture cut into tiles since the rug and the planks run across them |
 | `INTRO-WALL-BACK`, `-LEFT`, `-RIGHT` | 64 × 128 | Plain walls, each one repeats along its side |
 | `INTRO-WALL-WINDOW-LEFT`, `-RIGHT` | 64 × 128 | The window over the bed, which covers 2 tiles of the back wall |
-| `INTRO-WALL-DOOR` | 64 × 128 | The door on the left wall, at row 2 |
+| `INTRO-WALL-DOOR`, `INTRO-WALL-DOOR-OPEN` | 64 × 128 | The left wall at row 2, with the door closed, and with an empty doorway |
+| `INTRO-DOOR-SWING-0` to `-5` | 64 × 96 | The door swinging into the room, not used yet |
 | `INTRO-DESK`, `INTRO-BED`, `INTRO-CHAIR` | 100 × 82, 128 × 58, 40 × 58 | The furniture |
 | `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in, not used yet |
 
@@ -270,6 +271,13 @@ Every frame of the box is the same size with the floor along its bottom edge, so
 | Shake, loops | 50 each |
 | Jump, crouch to landing | 80, 110, 50, 60, 110, 60, 90, 80 |
 | Burst, then stay on empty | 60, 110 |
+
+The door swings towards the camera, so it covers the doorway and Connor can appear behind it. To open it:
+
+1. Set the wall at row 2 to `INTRO-WALL-DOOR-OPEN`.
+2. Put the swing frames on a quad 1 tile wide and 1.5 tall, with its bottom edge on the floor, centered at column 0.5, row 3.1. They're drawn in perspective for that spot, so they don't line up anywhere else. A quad collides as a box unless it has a collider with both masks at 0.
+3. Play the frames at about 60 ms each and stay on the last one. Play them backwards to close it.
+4. Spawn Connor at column 0.37, row 2.5, against the wall. The last three frames hide all of him there. In the center of the tile, a sliver shows.
 
 To replace a piece, save over its image, then rebuild the atlas and the [database](assets.md#asset-database). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
 

@@ -104,7 +104,14 @@
         { "name": "INTRO-PRESENT-JUMP-7-AI-TMP", "path": "images/intro-present-jump-7.png" },
         { "name": "INTRO-PRESENT-BURST-0-AI-TMP", "path": "images/intro-present-burst-0.png" },
         { "name": "INTRO-PRESENT-BURST-1-AI-TMP", "path": "images/intro-present-burst-1.png" },
-        { "name": "INTRO-PRESENT-EMPTY-AI-TMP", "path": "images/intro-present-empty.png" }
+        { "name": "INTRO-PRESENT-EMPTY-AI-TMP", "path": "images/intro-present-empty.png" },
+        { "name": "INTRO-WALL-DOOR-OPEN-AI-TMP", "path": "images/intro-wall-door-open.png" },
+        { "name": "INTRO-DOOR-SWING-0-AI-TMP", "path": "images/intro-door-swing-0.png" },
+        { "name": "INTRO-DOOR-SWING-1-AI-TMP", "path": "images/intro-door-swing-1.png" },
+        { "name": "INTRO-DOOR-SWING-2-AI-TMP", "path": "images/intro-door-swing-2.png" },
+        { "name": "INTRO-DOOR-SWING-3-AI-TMP", "path": "images/intro-door-swing-3.png" },
+        { "name": "INTRO-DOOR-SWING-4-AI-TMP", "path": "images/intro-door-swing-4.png" },
+        { "name": "INTRO-DOOR-SWING-5-AI-TMP", "path": "images/intro-door-swing-5.png" }
     ],
     "sprite_atlas": [
         { "name": "CORE-SPRITES", "path": "sprites/core-sprites.ifbatlas" }

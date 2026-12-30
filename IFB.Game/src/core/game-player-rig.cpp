@@ -40,7 +40,6 @@ namespace ifb {
         player_rig->jig.id        = ENTITY_ID_INVALID;
         player_rig->jig.anchor_id = ENTITY_ID_INVALID;
         if (has_jig)    game_jig_init    (&player_rig->jig);
-        if (has_connor) game_connor_init (&player_rig->connor);
 
         // the rig isn't on a map until it's placed, game_player_rig_place puts it on one
         player_rig->current_map_hnd = {INVALID_HANDLE};
