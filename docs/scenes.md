@@ -250,7 +250,7 @@ The NPCs passed to `game_scene_request` in `npc_keep` are kept through the switc
 
 The intro (`IFB.Game/src/scenes/game-scene-00-intro.cpp`, engine scene `INTRO`, `game_scene_id_e_intro`) is the start of the game. It takes place in Connor's studio apartment, and plays `INTRO-LOOP-AI-TMP`, a placeholder song. Open it from **Game > Scenes** in the GUI.
 
-`enter` builds the room's map in code: a 4 × 5 tile floor, with 2 tile [walls](maps.md#wall-height) on three sides and the front open to the camera. The player rig is placed at the [arrival](#arrivals), or in the center of the room (chunk 0, tile 2, 2).
+`enter` builds the room's map in code: a 4 × 5 tile floor, with 2 tile [walls](maps.md#wall-height) on three sides and the front open to the camera. The player rig is put on the map without Connor, who [walks in](#connors-entrance) later.
 
 The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprites are in `CORE-SPRITES`, and their names all end in `-AI-TMP`:
 
@@ -260,7 +260,7 @@ The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprite
 | `INTRO-WALL-BACK`, `-LEFT`, `-RIGHT` | 64 × 128 | Plain walls, each one repeats along its side |
 | `INTRO-WALL-WINDOW-LEFT`, `-RIGHT` | 64 × 128 | The window over the bed, which covers 2 tiles of the back wall |
 | `INTRO-WALL-DOOR`, `INTRO-WALL-DOOR-OPEN` | 64 × 128 | The left wall at row 2, with the door closed, and with an empty doorway |
-| `INTRO-DOOR-SWING-0` to `-5` | 64 × 96 | The door swinging into the room, not used yet |
+| `INTRO-DOOR-SWING-0` to `-5` | 64 × 96 | The door swinging into the room |
 | `INTRO-DESK`, `INTRO-BED`, `INTRO-CHAIR` | 100 × 82, 128 × 58, 40 × 58 | The furniture |
 | `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in, not used yet |
 
@@ -272,16 +272,25 @@ Every frame of the box is the same size with the floor along its bottom edge, so
 | Jump, crouch to landing | 80, 110, 50, 60, 110, 60, 90, 80 |
 | Burst, then stay on empty | 60, 110 |
 
-The door swings towards the camera, so it covers the doorway and Connor can appear behind it. To open it:
-
-1. Set the wall at row 2 to `INTRO-WALL-DOOR-OPEN`.
-2. Put the swing frames on a quad 1 tile wide and 1.5 tall, with its bottom edge on the floor, centered at column 0.5, row 3.1. They're drawn in perspective for that spot, so they don't line up anywhere else. A quad collides as a box unless it has a collider with both masks at 0.
-3. Play the frames at about 60 ms each and stay on the last one. Play them backwards to close it.
-4. Spawn Connor at column 0.37, row 2.5, against the wall. The last three frames hide all of him there. In the center of the tile, a sliver shows.
+The door swings towards the camera, so it covers the doorway and Connor can appear behind it. Set `door.is_open` and `game_scene_intro_door_update` plays the frames, forwards to open it and backwards to close it, and swaps the wall between `INTRO-WALL-DOOR` and `INTRO-WALL-DOOR-OPEN`. The frames are drawn in perspective for a quad 1 tile wide and 1.5 tall at column 0.5, row 3.1, so they don't line up anywhere else.
 
 To replace a piece, save over its image, then rebuild the atlas and the [database](assets.md#asset-database). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
 
-This is the scene where Connor meets Jig, so the rig starts without him: `game_player_rig_init(rig, false)`. `game_player_rig::has_jig` says whether the rig has him, and `jig` isn't valid until it does. The other scenes pass `true`.
+#### Connor's entrance
+
+The scene runs in phases (`game_scene_intro_phase_e`), and `phase_timer_s` is the time spent in the current one. After a 3 second pause, `connor_enters` plays these steps (`game_scene_intro_step_e`):
+
+| Step | What happens |
+| --- | --- |
+| `open_door` | The door swings open. After `GAME_SCENE_INTRO_ENTER_PAUSE_S`, Connor appears at column 0.37, row 2.5, where the open door hides all of him |
+| `walk` | He's pushed to the right with `GAME_SCENE_INTRO_ENTER_WALK_FORCE`, about 1.5 tiles a second. The door closes behind him from column 1.5 |
+| `stop` | He isn't pushed anymore, and slows to a stop near the center of the room |
+
+The rig doesn't have Connor until he stops, so the scene updates him itself and the movement keys do nothing. Then `has_connor` is set, the player can move him, and the phase changes to `door_knock`, which doesn't do anything yet.
+
+If the walk force changes, `GAME_SCENE_INTRO_ENTER_COL_COAST` has to change too, since a faster walk takes longer to stop.
+
+This is also the scene where Connor meets Jig, so the rig starts without either of them: `game_player_rig_init(rig, false, false)`. `game_player_rig::has_jig` and `has_connor` say whether the rig has them. `jig` isn't valid until it has him, but `connor` always is, he's just not updated or drawn. The other scenes pass `true` for both.
 
 Each piece of furniture is a block (`game_scene_intro_block_def`). A quad only has a front, so a block is two entities: its sprite on the front edge that doesn't collide with anything, and an invisible, immovable box over its whole footprint for Connor to bump into.
 
