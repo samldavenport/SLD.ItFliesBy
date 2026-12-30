@@ -133,6 +133,7 @@ namespace ifb {
         bool        has_connor;
         bool        has_jig;           
         bool        is_input_locked;   // the movement keys are ignored, like while a dialog is open
+        bool        is_scene_locked;   // set by the scene to keep the keys locked, is_input_locked is worked out again every update
     };
 
     struct game_map {

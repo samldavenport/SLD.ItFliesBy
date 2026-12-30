@@ -123,6 +123,7 @@
         { "name": "PIANO", "path": "sounds/piano.wav" },
         { "name": "BOOP", "path": "sounds/boop.wav" },
         { "name": "AMBIENT-LOOP", "path": "sounds/ambient-loop.wav" },
-        { "name": "INTRO-LOOP-AI-TMP", "path": "sounds/intro-loop.wav" }
+        { "name": "INTRO-LOOP-AI-TMP", "path": "sounds/intro-loop.wav" },
+        { "name": "KNOCK-3-AI-TMP", "path": "sounds/knock-3.wav" }
     ]
 }

@@ -147,7 +147,8 @@ namespace ifb {
             rig->is_input_locked = (
                 game_dialog_is_open()     ||
                 game_scene_is_switching() ||
-                ctx->is_paused
+                ctx->is_paused            ||
+                rig->is_scene_locked
             );
 
             game_player_rig_update_and_render (rig);

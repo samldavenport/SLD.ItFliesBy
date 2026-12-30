@@ -45,6 +45,7 @@ namespace ifb {
         player_rig->current_map_hnd = {INVALID_HANDLE};
 
         player_rig->is_input_locked = false;
+        player_rig->is_scene_locked = false;
     }
 
     // puts connor in the center of a tile in one of the map's chunks, with jig beside him if the rig has him

@@ -262,7 +262,7 @@ The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprite
 | `INTRO-WALL-DOOR`, `INTRO-WALL-DOOR-OPEN` | 64 × 128 | The left wall at row 2, with the door closed, and with an empty doorway |
 | `INTRO-DOOR-SWING-0` to `-5` | 64 × 96 | The door swinging into the room |
 | `INTRO-DESK`, `INTRO-BED`, `INTRO-CHAIR` | 100 × 82, 128 × 58, 40 × 58 | The furniture |
-| `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in, not used yet |
+| `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in, only `-IDLE` is used so far |
 
 Every frame of the box is the same size with the floor along its bottom edge, so it goes on one 1.5 × 1.5 tile quad that never moves. The hop is drawn into the frames. The timing it was drawn for:
 
@@ -286,7 +286,20 @@ The scene runs in phases (`game_scene_intro_phase_e`), and `phase_timer_s` is th
 | `walk` | He's pushed to the right with `GAME_SCENE_INTRO_ENTER_WALK_FORCE`, about 1.5 tiles a second. The door closes behind him from column 1.5 |
 | `stop` | He isn't pushed anymore, and slows to a stop near the center of the room |
 
-The rig doesn't have Connor until he stops, so the scene updates him itself and the movement keys do nothing. Then `has_connor` is set, the player can move him, and the phase changes to `door_knock`, which doesn't do anything yet.
+The rig doesn't have Connor until he stops, so the scene updates him itself and the movement keys do nothing. Then `has_connor` is set, and the phase changes to `connor_talks`, which opens a dialog with `GAME_SCENE_INTRO_CONNOR_TEXT`. Once the player dismisses it with E, there's a pause (`GAME_SCENE_INTRO_KNOCK_PAUSE_S`), then the phase changes to `door_knock`: `KNOCK-3-AI-TMP` (`assets/sounds/knock-3.wav`, a placeholder) plays once, and Connor turns to the door. When the 3 knocks are over (`GAME_SCENE_INTRO_KNOCK_S`), the phase changes to `connor_hears_knock`, which opens a dialog with `GAME_SCENE_INTRO_KNOCK_TEXT`. Once that's dismissed too, the phase changes to `connor_answers_door`, and the player can move Connor. Pressing E close to the door (`GAME_SCENE_INTRO_ANSWER_COLS`, `GAME_SCENE_INTRO_ANSWER_ROWS`) locks the keys again, and the phase changes to `connor_carries_box`, which plays these steps (`game_scene_intro_carry_e`):
+
+| Step | What happens |
+| --- | --- |
+| `doorway` | Connor steps into the doorway, where the open door hides all of him |
+| `pick_up` | The door opens, and he stays behind it for `GAME_SCENE_INTRO_BOX_PICK_UP_S` |
+| `carry` | He walks out with the box held ahead of him. The door closes behind him from column 1.5 |
+| `set_down` | He stops at column 2, and lowers the box to the floor at column 2.5, row 2.6 |
+
+Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`, which doesn't do anything yet. The keys stay locked, and nothing unlocks them until that phase is written. The box doesn't collide with anything.
+
+`game_scene_intro_walk_connor` walks him to a spot in these steps. It's called every step, and returns true once he's there.
+
+The keys are also locked from the end of his entrance until the second dialog is dismissed. Both use `game_player_rig::is_scene_locked`. A scene sets that one itself, since the game context works out `is_input_locked` again every update.
 
 If the walk force changes, `GAME_SCENE_INTRO_ENTER_COL_COAST` has to change too, since a faster walk takes longer to stop.
 
