@@ -142,6 +142,8 @@ Non-navigable tiles are solid squares. Walls are slabs `MAP_WALL_HALF_THICKNESS`
 
 `eng_map_render` sets the map the renderer draws. The map is packed into a buffer of `map_tile` values (`map_render_buffer`), floor tiles first and walls after. The tile shaders (`assets/shaders/tile-vert.glsl`, `tile-frag.glsl`) build a quad for each tile and stand walls up on their edges. Textured tiles sample the chunk's sprite atlas, and the rest use the color table.
 
+The atlas is filtered, so a tile's texture rectangle stops at the middle of the sprite's edge pixels (`map_get_sprite_rect`). Going all the way to the edge would blend in the clear padding around the sprite and draw a line between the tiles.
+
 ## Map Builder
 
 **Engine > Tools > Map Builder** (`IFB.GUI/src/gui-engine-map-builder.cpp`) previews and edits a map the way the game draws it, and saves it as a [map file](map-format.md). It can make new maps, add and remove chunks, paint floor tiles, and place walls.

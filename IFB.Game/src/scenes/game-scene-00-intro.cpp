@@ -6,6 +6,7 @@
 
 #include "game-player-rig.cpp"
 #include <cassert>
+#include <stdio.h>
 
 namespace ifb {
 
@@ -14,27 +15,47 @@ namespace ifb {
     static constexpr u32 GAME_SCENE_INTRO_ROOM_COLS   = 5;
     static constexpr f32 GAME_SCENE_INTRO_WALL_HEIGHT = 2.0f;
 
-    // the door is on the left wall
+    // the door is on the left wall, and the window is over the bed, across 2 tiles of the back wall
     static constexpr u32 GAME_SCENE_INTRO_DOOR_ROW    = 2;
+    static constexpr u32 GAME_SCENE_INTRO_WINDOW_COL  = 3;
+
+    // everything in the room is drawn from the same atlas as connor, the renderer only draws from one at a time
+    // the art is a placeholder, so its names end in AI-TMP
+    static const cchar* GAME_SCENE_INTRO_ATLAS = "CORE-SPRITES";
+
+    // the art is drawn at this many pixels to a tile
+    static constexpr f32 GAME_SCENE_INTRO_TILE_PX = 64.0f;
 
     // connor starts in the center of the room
     static constexpr u32 GAME_SCENE_INTRO_SPAWN_CHUNK = 0;
     static constexpr u32 GAME_SCENE_INTRO_SPAWN_X     = 2;
     static constexpr u32 GAME_SCENE_INTRO_SPAWN_Y     = 2;
 
-    // a solid color stand-in for furniture, against the back wall, in tiles
+    // a piece of furniture, in tiles
+    // the width and height are the size of its sprite, so its pixels stay square
     struct game_scene_intro_block_def {
         const cchar* cstr_name_face;
         const cchar* cstr_name_solid;
-        f32          col;   // the left edge
+        const cchar* cstr_sprite;
+        f32          col;       // the left edge
         f32          cols;
-        f32          rows;  // how far it comes out from the back wall
+        f32          row_back;  // its footprint on the floor, the sprite stands on the front edge
+        f32          row_front;
         f32          height;
-        u32          color;
     };
 
-    static const game_scene_intro_block_def GAME_SCENE_INTRO_DESK = { "INTRO-DESK", "INTRO-DESK-SOLID", 0.05f, 1.55f, 0.65f, 0.55f, 0x8A5A3CFF };
-    static const game_scene_intro_block_def GAME_SCENE_INTRO_BED  = { "INTRO-BED",  "INTRO-BED-SOLID",  2.95f, 2.00f, 0.95f, 0.50f, 0x4E6894FF };
+    enum game_scene_intro_block_e {
+        game_scene_intro_block_e_desk  = 0,
+        game_scene_intro_block_e_bed   = 1,
+        game_scene_intro_block_e_chair = 2,
+        game_scene_intro_block_e_count = 3
+    };
+
+    static const game_scene_intro_block_def GAME_SCENE_INTRO_BLOCKS[game_scene_intro_block_e_count] = {
+        { "INTRO-DESK",  "INTRO-DESK-SOLID",  "INTRO-DESK-AI-TMP",  0.08f, 100.0f / GAME_SCENE_INTRO_TILE_PX, 0.00f, 0.62f, 82.0f / GAME_SCENE_INTRO_TILE_PX },
+        { "INTRO-BED",   "INTRO-BED-SOLID",   "INTRO-BED-AI-TMP",   2.98f, 128.0f / GAME_SCENE_INTRO_TILE_PX, 0.00f, 0.95f, 58.0f / GAME_SCENE_INTRO_TILE_PX },
+        { "INTRO-CHAIR", "INTRO-CHAIR-SOLID", "INTRO-CHAIR-AI-TMP", 0.31f,  40.0f / GAME_SCENE_INTRO_TILE_PX, 0.62f, 1.12f, 58.0f / GAME_SCENE_INTRO_TILE_PX }
+    };
 
     // quads only have a front, so a block is a face on its front edge that's drawn,
     // and an invisible box over its whole footprint that connor bumps into
@@ -47,14 +68,14 @@ namespace ifb {
         hnd_scene              h_scene;
         game_player_rig        rig;
         game_map               map;
-        game_scene_intro_block desk;
-        game_scene_intro_block bed;
+        game_scene_intro_block blocks[game_scene_intro_block_e_count];
     } static * _scene_intro;
 
     // the grid is the engine's, so it's put back when the scene exits
     static bool _scene_intro_was_grid_visible;
 
     inline void game_scene_intro_build_room  (game_map* map);
+    inline bool game_scene_intro_place_wall  (const hnd_map h_map, const u32 row, const u32 col, const map_wall_orientation_e orientation, const cchar* sprite);
     inline bool game_scene_intro_spawn_block (game_scene_intro_block& block, const game_scene_intro_block_def& def, const hnd_map h_map);
 
     IFB_GAME void
@@ -81,8 +102,9 @@ namespace ifb {
         game_scene_intro_build_room(&intro->map);
 
         bool did_spawn = true;
-        did_spawn &= game_scene_intro_spawn_block(intro->desk, GAME_SCENE_INTRO_DESK, intro->map.eng_hnd);
-        did_spawn &= game_scene_intro_spawn_block(intro->bed,  GAME_SCENE_INTRO_BED,  intro->map.eng_hnd);
+        for (u32 i_block = 0; i_block < game_scene_intro_block_e_count; ++i_block) {
+            did_spawn &= game_scene_intro_spawn_block(intro->blocks[i_block], GAME_SCENE_INTRO_BLOCKS[i_block], intro->map.eng_hnd);
+        }
         assert(did_spawn);
         (void)did_spawn;
 
@@ -124,9 +146,10 @@ namespace ifb {
         }
 
         // the game context updates the player rig
-        (void)eng_map_render    (_scene_intro->map.eng_hnd);
-        (void)eng_entity_render (_scene_intro->desk.face);
-        (void)eng_entity_render (_scene_intro->bed.face);
+        (void)eng_map_render(_scene_intro->map.eng_hnd);
+        for (u32 i_block = 0; i_block < game_scene_intro_block_e_count; ++i_block) {
+            (void)eng_entity_render(_scene_intro->blocks[i_block].face);
+        }
     }
 
     IFB_GAME void
@@ -157,21 +180,47 @@ namespace ifb {
         assert(h_map != INVALID_HANDLE);
         map->eng_hnd = h_map;
 
-        const u32 chunk_index = eng_map_chunk_create(h_map, rows, cols, 0, 0, map_color_e_yellow_dark);
+        const u32 chunk_index = eng_map_chunk_create(h_map, rows, cols, 0, 0, map_color_e_none); // no color, so the sprites aren't tinted
         assert(chunk_index != INVALID_INDEX);
         (void)chunk_index;
 
+        // the floor is one picture cut into tiles, since the rug and the planks run across them
         bool did_build = eng_map_set_wall_height(h_map, GAME_SCENE_INTRO_WALL_HEIGHT);
+        for (u32 row = 0; row < rows; ++row) {
+            for (u32 col = 0; col < cols; ++col) {
+                cchar sprite[IFB_CONFIG_ASSET_NAME_SIZE];
+                (void)snprintf(sprite, sizeof(sprite), "INTRO-FLOOR-%u-%u-AI-TMP", row, col);
+                did_build &= eng_map_set_tile_sprite(h_map, row, col, GAME_SCENE_INTRO_ATLAS, sprite);
+            }
+        }
+
         for (u32 col = 0; col < cols; ++col) {
-            did_build &= eng_map_wall_set(h_map, 0, col, map_wall_orientation_e_row, map_color_e_gray_dark);
+            const cchar* sprite = "INTRO-WALL-BACK-AI-TMP";
+            if (col == GAME_SCENE_INTRO_WINDOW_COL)     sprite = "INTRO-WALL-WINDOW-LEFT-AI-TMP";
+            if (col == GAME_SCENE_INTRO_WINDOW_COL + 1) sprite = "INTRO-WALL-WINDOW-RIGHT-AI-TMP";
+            did_build &= game_scene_intro_place_wall(h_map, 0, col, map_wall_orientation_e_row, sprite);
         }
         for (u32 row = 0; row < rows; ++row) {
-            const map_color_e color_left = (row == GAME_SCENE_INTRO_DOOR_ROW) ? map_color_e_orange_dark : map_color_e_gray_light;
-            did_build &= eng_map_wall_set(h_map, row, 0,    map_wall_orientation_e_column, color_left);
-            did_build &= eng_map_wall_set(h_map, row, cols, map_wall_orientation_e_column, map_color_e_gray_light);
+            const cchar* sprite_left = (row == GAME_SCENE_INTRO_DOOR_ROW) ? "INTRO-WALL-DOOR-AI-TMP" : "INTRO-WALL-LEFT-AI-TMP";
+            did_build &= game_scene_intro_place_wall(h_map, row, 0,    map_wall_orientation_e_column, sprite_left);
+            did_build &= game_scene_intro_place_wall(h_map, row, cols, map_wall_orientation_e_column, "INTRO-WALL-RIGHT-AI-TMP");
         }
         assert(did_build);
         (void)did_build;
+    }
+
+    inline bool
+    game_scene_intro_place_wall(
+        const hnd_map                h_map,
+        const u32                    row,
+        const u32                    col,
+        const map_wall_orientation_e orientation,
+        const cchar*                 sprite) {
+
+        bool did_place = true;
+        did_place &= eng_map_wall_set        (h_map, row, col, orientation, map_color_e_none);
+        did_place &= eng_map_wall_set_sprite (h_map, row, col, orientation, GAME_SCENE_INTRO_ATLAS, sprite);
+        return(did_place);
     }
 
     inline bool
@@ -186,34 +235,33 @@ namespace ifb {
         block.solid = eng_entity_create(def.cstr_name_solid);
         if (block.face == ENTITY_ID_INVALID || block.solid == ENTITY_ID_INVALID) return(false);
 
-        // without a sprite, the quad is a solid color
         atype_sprite face = {0};
         face.map_coords.h_map = h_map;
         face.map_coords.col_x = def.col + (def.cols * 0.5f);
         face.map_coords.lvl_y = 0.0f;
-        face.map_coords.row_z = def.rows;
-        face.color.hex        = def.color;
+        face.map_coords.row_z = def.row_front;
+        face.color.hex        = 0xFFFFFFFF;
         face.quad.width       = def.cols   * tile;
         face.quad.height      = def.height * tile;
-        face.sprite.h_atlas   = INVALID_HANDLE;
-        face.sprite.i_sprite  = INVALID_INDEX;
         if (!eng_map_get_pos_from_coords(face.map_coords, face.position)) return(false);
 
         // quads are centered on their position, lift by half the height so it sits on the floor
         face.position.y += face.quad.height * 0.5f;
 
+        const f32 solid_rows = def.row_front - def.row_back;
+
         cmpnt_position solid_pos = face.position;
-        solid_pos.z -= def.rows * tile * 0.5f;
+        solid_pos.z -= solid_rows * tile * 0.5f;
 
         cmpnt_map_coords solid_coords = face.map_coords;
-        solid_coords.row_z = def.rows * 0.5f;
+        solid_coords.row_z = def.row_back + (solid_rows * 0.5f);
 
         cmpnt_bounds bounds;
         bounds.x      = 0.0f;
         bounds.y      = 0.0f;
         bounds.width  = face.quad.width;
         bounds.height = face.quad.height;
-        bounds.depth  = def.rows * tile;
+        bounds.depth  = solid_rows * tile;
 
         // the face would collide as a box around its quad, so it's masked off from everything
         cmpnt_collider face_collider;
@@ -226,6 +274,7 @@ namespace ifb {
         bool did_spawn = true;
         did_spawn &= eng_entity_add_components (block.face, ARCHETYPE_SPRITE | cmpnt_type_e_collider);
         did_spawn &= eng_atype_update_sprite   (block.face, face);
+        did_spawn &= eng_entity_set_sprite     (block.face, GAME_SCENE_INTRO_ATLAS, def.cstr_sprite);
         did_spawn &= eng_cmpnt_update_collider (block.face, face_collider);
 
         // the position goes after the map coordinates, which put it on the floor

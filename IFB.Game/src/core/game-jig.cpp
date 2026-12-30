@@ -785,11 +785,14 @@ namespace ifb {
         eng_camera_get_view_proj(view_proj);
 
         // the point is as far back as jig's home, straight up from it
-        // if that's lower than his home he'd be under the floor, so it's level with his home and closer to the camera
+        // if that's too low he'd be under the floor, so it's level with his home and closer to the camera
         // a straight line between any two of these stays above the floor
+        // if his home is up at the camera's height, nothing level with it is off the bottom of the screen,
+        // so it's never higher than he usually flies
         const cmpnt_position& pos_home   = jig->maneuver.data.zoomies.pos_home;
+        const f32             level_y     = (pos_home.y < GAME_JIG_NAVIGATE_HEIGHT) ? pos_home.y : GAME_JIG_NAVIGATE_HEIGHT;
         const plane           plane_back  = { { 0.0f, 0.0f, 1.0f }, pos_home.z };
-        const plane           plane_level = { { 0.0f, 1.0f, 0.0f }, pos_home.y };
+        const plane           plane_level = { { 0.0f, 1.0f, 0.0f }, level_y };
 
         for (
             f32 edge = GAME_JIG_ZOOMIES_EDGE_MIN;
@@ -800,7 +803,7 @@ namespace ifb {
 
             vec3 hit;
             bool did_hit = xform_ndc_to_plane(view_proj, ndc, plane_back, hit);
-            if (!did_hit || hit.y < pos_home.y) {
+            if (!did_hit || hit.y < level_y) {
                 did_hit = xform_ndc_to_plane(view_proj, ndc, plane_level, hit);
             }
             if (!did_hit) return(false);

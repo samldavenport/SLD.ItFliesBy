@@ -1900,10 +1900,12 @@ namespace ifb {
         if (did_get_sprite_info) {
             const f32 atlas_width  = (f32)info.atlas_width;
             const f32 atlas_height = (f32)info.atlas_height;
-            u_left   = (f32)(info.pixel_x)                     / atlas_width;
-            u_right  = (f32)(info.pixel_x + info.pixel_width)  / atlas_width;
-            v_top    = (f32)(info.pixel_y)                     / atlas_height;
-            v_bottom = (f32)(info.pixel_y + info.pixel_height) / atlas_height;
+            // tiles sit edge to edge and the atlas is filtered, so the rect stops at the middle of the edge pixels
+            // otherwise they blend with the clear padding around the sprite, which draws a line between the tiles
+            u_left   = ((f32)(info.pixel_x)                     + 0.5f) / atlas_width;
+            v_top    = ((f32)(info.pixel_y)                     + 0.5f) / atlas_height;
+            u_right  = ((f32)(info.pixel_x + info.pixel_width)  - 0.5f) / atlas_width;
+            v_bottom = ((f32)(info.pixel_y + info.pixel_height) - 0.5f) / atlas_height;
         }
         return(did_get_sprite_info);
     }
