@@ -70,6 +70,7 @@
     "sound": [
         { "name": "PIANO", "path": "sounds/piano.wav" },
         { "name": "BOOP", "path": "sounds/boop.wav" },
-        { "name": "AMBIENT-LOOP", "path": "sounds/ambient-loop.wav" }
+        { "name": "AMBIENT-LOOP", "path": "sounds/ambient-loop.wav" },
+        { "name": "INTRO-LOOP-AI-TMP", "path": "sounds/intro-loop.wav" }
     ]
 }
