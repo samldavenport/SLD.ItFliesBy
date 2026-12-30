@@ -246,6 +246,10 @@ The NPC manager is on the game context's global arena, so it outlives the scenes
 
 The NPCs passed to `game_scene_request` in `npc_keep` are kept through the switch. The rest are forgotten (`game_npc_mngr_reset_all_except`). A kept NPC that the next scene doesn't spawn stays in the manager without being placed, and isn't updated or drawn until a later scene spawns it again.
 
+### The Intro
+
+The intro (`IFB.Game/src/scenes/game-scene-00-intro.cpp`, engine scene `INTRO`, `game_scene_id_e_intro`) is the start of the game. It plays `INTRO-LOOP-AI-TMP`, a placeholder song, and is otherwise empty for now, with no map, player rig, or entities. Open it from **Game > Scenes** in the GUI.
+
 ### The Dev Scene
 
 The dev scene (`IFB.Game/src/tests/game-scene-dev.cpp`, engine scene `DEV`) is the first scene. Its `enter` loads `DEV-MAP` and its parallax, and spawns the player rig, the four boxes, Rose, and a [trigger](#scene-triggers) on the wall along the top of the first chunk that goes to Cliff Town. The rig is created with `game_player_rig_init` and put on the map with `game_player_rig_place` (a map, chunk, and tile in the chunk, the same addressing as the boxes and NPCs) at the [arrival](#arrivals), or at chunk 0, tile 5, 5 between the boxes. `game_player_rig_place` can also be called again to move the rig. Its state is one `game_scene_dev` struct in its scene memory. The scene owns `DEV-MAP`, so the engine destroys it with the scene, and entering again can load it under the same name.
@@ -273,7 +277,7 @@ The UI test (`IFB.Game/src/tests/game-scene-ui-test.cpp`, `game_scene_id_e_ui_te
 
 ### Switching from the GUI
 
-**Game > Scenes** lists the dev scene and Cliff Town, and **Game > Testing** opens the physics test and the UI test, with the active one checked. The items are disabled while a switch is underway. The GUI is a separate library that can't call the game's functions, so it doesn't switch itself: `gui_render` returns the scene that was picked (`game_scene_id_e_none` if none was), and the game's render proc passes it to `game_scene_request` (`game-win32-main.cpp`). It's a fresh switch that keeps no NPCs, and it happens at the end of the next game update. Picking the active scene enters it again from the start.
+**Game > Scenes** lists the dev scene, Cliff Town, and the intro, and **Game > Testing** opens the physics test and the UI test, with the active one checked. The items are disabled while a switch is underway. The GUI is a separate library that can't call the game's functions, so it doesn't switch itself: `gui_render` returns the scene that was picked (`game_scene_id_e_none` if none was), and the game's render proc passes it to `game_scene_request` (`game-win32-main.cpp`). It's a fresh switch that keeps no NPCs, and it happens at the end of the next game update. Picking the active scene enters it again from the start.
 
 A new scene needs a label in `gui_strings` and in `scene_labels` in `gui_main_window` (`gui.cpp`). A `static_assert` on `game_scene_id_e_count` there catches a missing one.
 

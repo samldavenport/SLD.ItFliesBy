@@ -5,6 +5,7 @@
 #include "ifb.hpp"
 
 #include "game-scene-trigger.cpp"
+#include "game-scene-00-intro.cpp"
 #include "game-scene-dev.cpp"
 #include "game-scene-cliff-town.cpp"
 #include "game-scene-physics.cpp"
@@ -21,6 +22,7 @@ namespace ifb {
         { game_scene_cliff_town_enter, game_scene_cliff_town_update_and_render, game_scene_cliff_town_exit },
         { game_scene_physics_enter,    game_scene_physics_update_and_render,    game_scene_physics_exit    },
         { game_scene_ui_test_enter,    game_scene_ui_test_update_and_render,    game_scene_ui_test_exit    },
+        { game_scene_intro_enter,      game_scene_intro_update_and_render,      game_scene_intro_exit      },
     };
 
     // the engine scene's name
@@ -30,6 +32,7 @@ namespace ifb {
         GAME_SCENE_CLIFF_TOWN_NAME,
         GAME_SCENE_PHYSICS_NAME,
         GAME_SCENE_UI_TEST_NAME,
+        GAME_SCENE_INTRO_NAME,
     };
 
     // the game context's, so the collision procs can request a switch without it

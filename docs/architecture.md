@@ -28,7 +28,7 @@ The game's source is split into three folders in `IFB.Game/src`. They're all on 
 | Folder | Contents |
 | --- | --- |
 | `core` | The entry point and the game's systems: the context, Connor, NPCs, audio, UI, dialog, and scene switching |
-| `scenes` | The real game scenes |
+| `scenes` | The real game scenes, numbered in the order they're played: the intro |
 | `tests` | The test scenes: dev, Cliff Town, physics, and UI |
 
 ## Startup

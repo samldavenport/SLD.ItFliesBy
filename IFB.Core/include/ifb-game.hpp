@@ -165,6 +165,7 @@ namespace ifb {
     static constexpr const cchar* GAME_SCENE_CLIFF_TOWN_NAME = "CLIFF-TOWN";
     static constexpr const cchar* GAME_SCENE_PHYSICS_NAME    = "PHYSICS";
     static constexpr const cchar* GAME_SCENE_UI_TEST_NAME    = "UI-TEST";
+    static constexpr const cchar* GAME_SCENE_INTRO_NAME      = "INTRO";
 
     struct game_npc_mngr;
 
@@ -313,7 +314,8 @@ namespace ifb {
         game_scene_id_e_cliff_town = 2,
         game_scene_id_e_physics    = 3, // the physics stress test, from game > testing > physics
         game_scene_id_e_ui_test    = 4, // every in-game ui control, from game > testing > ui
-        game_scene_id_e_count      = 5
+        game_scene_id_e_intro      = 5, // the start of the game
+        game_scene_id_e_count      = 6
     };
 
     // a switch fades the screen to black, switches while it's black, then fades the new scene in
@@ -505,6 +507,11 @@ namespace ifb {
     // scene triggers
     IFB_GAME void          game_scene_trigger_reset     (void);
     IFB_GAME entity_id     game_scene_trigger_spawn     (const game_scene_trigger_def& def);
+
+    // the intro: the start of the game, empty for now
+    IFB_GAME void          game_scene_intro_enter             (game_context* ctx, const hnd_scene h_scene);
+    IFB_GAME void          game_scene_intro_update_and_render (game_context* ctx);
+    IFB_GAME void          game_scene_intro_exit              (game_context* ctx);
 
     // the dev scene: the dev map, the player rig, the boxes, and rose
     IFB_GAME void          game_scene_dev_enter              (game_context* ctx, const hnd_scene h_scene);
