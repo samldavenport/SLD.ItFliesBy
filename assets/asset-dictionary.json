@@ -88,7 +88,23 @@
         { "name": "INTRO-WALL-RIGHT-AI-TMP", "path": "images/intro-wall-right.png" },
         { "name": "INTRO-DESK-AI-TMP", "path": "images/intro-desk.png" },
         { "name": "INTRO-BED-AI-TMP", "path": "images/intro-bed.png" },
-        { "name": "INTRO-CHAIR-AI-TMP", "path": "images/intro-chair.png" }
+        { "name": "INTRO-CHAIR-AI-TMP", "path": "images/intro-chair.png" },
+        { "name": "INTRO-PRESENT-IDLE-AI-TMP", "path": "images/intro-present-idle.png" },
+        { "name": "INTRO-PRESENT-SHAKE-0-AI-TMP", "path": "images/intro-present-shake-0.png" },
+        { "name": "INTRO-PRESENT-SHAKE-1-AI-TMP", "path": "images/intro-present-shake-1.png" },
+        { "name": "INTRO-PRESENT-SHAKE-2-AI-TMP", "path": "images/intro-present-shake-2.png" },
+        { "name": "INTRO-PRESENT-SHAKE-3-AI-TMP", "path": "images/intro-present-shake-3.png" },
+        { "name": "INTRO-PRESENT-JUMP-0-AI-TMP", "path": "images/intro-present-jump-0.png" },
+        { "name": "INTRO-PRESENT-JUMP-1-AI-TMP", "path": "images/intro-present-jump-1.png" },
+        { "name": "INTRO-PRESENT-JUMP-2-AI-TMP", "path": "images/intro-present-jump-2.png" },
+        { "name": "INTRO-PRESENT-JUMP-3-AI-TMP", "path": "images/intro-present-jump-3.png" },
+        { "name": "INTRO-PRESENT-JUMP-4-AI-TMP", "path": "images/intro-present-jump-4.png" },
+        { "name": "INTRO-PRESENT-JUMP-5-AI-TMP", "path": "images/intro-present-jump-5.png" },
+        { "name": "INTRO-PRESENT-JUMP-6-AI-TMP", "path": "images/intro-present-jump-6.png" },
+        { "name": "INTRO-PRESENT-JUMP-7-AI-TMP", "path": "images/intro-present-jump-7.png" },
+        { "name": "INTRO-PRESENT-BURST-0-AI-TMP", "path": "images/intro-present-burst-0.png" },
+        { "name": "INTRO-PRESENT-BURST-1-AI-TMP", "path": "images/intro-present-burst-1.png" },
+        { "name": "INTRO-PRESENT-EMPTY-AI-TMP", "path": "images/intro-present-empty.png" }
     ],
     "sprite_atlas": [
         { "name": "CORE-SPRITES", "path": "sprites/core-sprites.ifbatlas" }

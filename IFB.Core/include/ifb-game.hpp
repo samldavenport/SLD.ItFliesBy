@@ -130,7 +130,8 @@ namespace ifb {
         hnd_map     current_map_hnd;   // INVALID_HANDLE until game_player_rig_place
         game_connor connor;
         game_jig    jig;               // only valid if has_jig
-        bool        has_jig;           // false until connor meets him
+        bool        has_connor;
+        bool        has_jig;           
         bool        is_input_locked;   // the movement keys are ignored, like while a dialog is open
     };
 
@@ -142,6 +143,22 @@ namespace ifb {
         hnd_sprite_atlas h_atlas;
         u32              i_sprite_connor;
         u32              i_sprite_jig;
+    };
+
+    struct game_block_entity {
+        entity_id id_face;
+        entity_id id_solid;
+    };
+
+    struct game_block_entity_def {
+        const cchar* cstr_name_face;
+        const cchar* cstr_name_solid;
+        const cchar* cstr_sprite;
+        f32          col;       // the left edge
+        f32          cols;
+        f32          row_back;  // its footprint on the floor, the sprite stands on the front edge
+        f32          row_front;
+        f32          height;
     };
 
     static constexpr f32 GAME_BOOP_VOLUME      = 0.25f;
@@ -497,13 +514,13 @@ namespace ifb {
     IFB_GAME void          game_dialog_get_layout (rect& box, rect& text_area);
 
     // scenes
-    IFB_GAME void          game_scene_init              (game_context* ctx, const game_scene_id_e first);
-    IFB_GAME void          game_scene_apply_pending_switch (game_context* ctx); // first thing each pass, before the scene's state is read
-    IFB_GAME void          game_scene_update_and_render (game_context* ctx);
-    IFB_GAME bool          game_scene_request           (const game_scene_id_e id, const game_scene_arrival* arrival = NULL, const entity_id* npc_keep = NULL, const u32 npc_keep_count = 0);
-    IFB_GAME bool          game_scene_is_switching      (void);
-    IFB_GAME void          game_scene_render_fade       (void);
-    IFB_GAME game_scene_arrival game_scene_get_arrival  (const game_scene_arrival& spawn);
+    IFB_GAME void               game_scene_init                 (game_context* ctx, const game_scene_id_e first);
+    IFB_GAME void               game_scene_apply_pending_switch (game_context* ctx); // first thing each pass, before the scene's state is read
+    IFB_GAME void               game_scene_update_and_render    (game_context* ctx);
+    IFB_GAME bool               game_scene_request              (const game_scene_id_e id, const game_scene_arrival* arrival = NULL, const entity_id* npc_keep = NULL, const u32 npc_keep_count = 0);
+    IFB_GAME bool               game_scene_is_switching         (void);
+    IFB_GAME void               game_scene_render_fade          (void);
+    IFB_GAME game_scene_arrival game_scene_get_arrival          (const game_scene_arrival& spawn);
 
     // scene triggers
     IFB_GAME void          game_scene_trigger_reset     (void);
@@ -535,7 +552,7 @@ namespace ifb {
     IFB_GAME void          game_scene_ui_test_exit               (game_context* ctx);
 
     IFB_GAME void          game_player_rig_validate          (game_player_rig* player_rig);
-    IFB_GAME void          game_player_rig_init              (game_player_rig* player_rig, const bool has_jig);
+    IFB_GAME void          game_player_rig_init              (game_player_rig* player_rig, const bool has_jig, const bool has_connor);
     IFB_GAME bool          game_player_rig_place             (game_player_rig* player_rig, const hnd_map h_map, const u32 chunk_index, const u32 chunk_x, const u32 chunk_y);
     IFB_GAME void          game_player_rig_update_and_render (game_player_rig* player_rig);
     IFB_GAME void          game_player_rig_update_camera     (game_player_rig* player_rig, vec3& camera_focus);
@@ -543,6 +560,7 @@ namespace ifb {
     IFB_GAME void          game_connor_init              (game_connor* connor);
     IFB_GAME bool          game_connor_spawn             (game_connor* connor, const cmpnt_map_coords& map_coords);
     IFB_GAME void          game_connor_update_and_render (game_connor* connor, const bool is_input_locked, const f32 dt_s);
+    IFB_GAME void          game_connor_walk_to           (game_connor* connor, const cmpnt_map_coords& map_coords, const u32 speed);
 
     IFB_GAME void          game_jig_init                        (game_jig* jig);
     IFB_GAME bool          game_jig_spawn                       (game_jig* jig, const cmpnt_map_coords& map_coords);
@@ -591,6 +609,13 @@ namespace ifb {
         const f32 quad_width
     );
 
+    IFB_GAME bool
+    game_entity_spawn_block(
+        game_block_entity&           block,
+        const game_block_entity_def& def,
+        const cchar*                 atlas_name_cstr,
+        const hnd_map                h_map
+    ); 
 
     IFB_GAME void game_map_update_and_render        (game_map* map);
 

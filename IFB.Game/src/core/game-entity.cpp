@@ -174,4 +174,72 @@ namespace ifb {
 
         return(id);
     }
+    
+    IFB_GAME bool
+    game_entity_spawn_block(
+        game_block_entity&           block,
+        const game_block_entity_def& def,
+        const cchar*                 atlas_name_cstr,
+        const hnd_map                h_map) {
+        
+        const f32 tile = config::map_tile_unit_size;
+
+        block.id_face  = eng_entity_create(def.cstr_name_face);
+        block.id_solid = eng_entity_create(def.cstr_name_solid);
+        if (block.id_face == ENTITY_ID_INVALID || block.id_solid == ENTITY_ID_INVALID) return(false);
+
+        atype_sprite face = {0};
+        face.map_coords.h_map = h_map;
+        face.map_coords.col_x = def.col + (def.cols * 0.5f);
+        face.map_coords.lvl_y = 0.0f;
+        face.map_coords.row_z = def.row_front;
+        face.color.hex        = 0xFFFFFFFF;
+        face.quad.width       = def.cols   * tile;
+        face.quad.height      = def.height * tile;
+        if (!eng_map_get_pos_from_coords(face.map_coords, face.position)) return(false);
+
+        // quads are centered on their position, lift by half the height so it sits on the floor
+        face.position.y += face.quad.height * 0.5f;
+
+        const f32 solid_rows = def.row_front - def.row_back;
+
+        cmpnt_position solid_pos = face.position;
+        solid_pos.z -= solid_rows * tile * 0.5f;
+
+        cmpnt_map_coords solid_coords = face.map_coords;
+        solid_coords.row_z = def.row_back + (solid_rows * 0.5f);
+
+        cmpnt_bounds bounds;
+        bounds.x      = 0.0f;
+        bounds.y      = 0.0f;
+        bounds.width  = face.quad.width;
+        bounds.height = face.quad.height;
+        bounds.depth  = solid_rows * tile;
+
+        // the face would collide as a box around its quad, so it's masked off from everything
+        cmpnt_collider face_collider;
+        face_collider.proc               = NULL;
+        face_collider.mask_category      = 0;
+        face_collider.mask_collides_with = 0;
+        face_collider.is_trigger         = false;
+        face_collider.restitution        = 0.0f;
+
+        bool did_spawn = true;
+        did_spawn &= eng_entity_add_components (block.id_face, ARCHETYPE_SPRITE | cmpnt_type_e_collider);
+        did_spawn &= eng_atype_update_sprite   (block.id_face, face);
+        did_spawn &= eng_entity_set_sprite     (block.id_face, atlas_name_cstr, def.cstr_sprite);
+        did_spawn &= eng_cmpnt_update_collider (block.id_face, face_collider);
+
+        // the position goes after the map coordinates, which put it on the floor
+        did_spawn &= eng_entity_add_components(block.id_solid,
+            cmpnt_type_e_position   |
+            cmpnt_type_e_map_coords |
+            cmpnt_type_e_bounds     |
+            cmpnt_type_e_immovable
+        );
+        did_spawn &= eng_cmpnt_update_map_coords (block.id_solid, solid_coords);
+        did_spawn &= eng_cmpnt_update_position   (block.id_solid, solid_pos);
+        did_spawn &= eng_cmpnt_update_bounds     (block.id_solid, bounds);
+        return(did_spawn);
+    } 
 };

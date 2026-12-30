@@ -261,6 +261,15 @@ The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprite
 | `INTRO-WALL-WINDOW-LEFT`, `-RIGHT` | 64 × 128 | The window over the bed, which covers 2 tiles of the back wall |
 | `INTRO-WALL-DOOR` | 64 × 128 | The door on the left wall, at row 2 |
 | `INTRO-DESK`, `INTRO-BED`, `INTRO-CHAIR` | 100 × 82, 128 × 58, 40 × 58 | The furniture |
+| `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in, not used yet |
+
+Every frame of the box is the same size with the floor along its bottom edge, so it goes on one 1.5 × 1.5 tile quad that never moves. The hop is drawn into the frames. The timing it was drawn for:
+
+| Animation | Milliseconds per frame |
+| --- | --- |
+| Shake, loops | 50 each |
+| Jump, crouch to landing | 80, 110, 50, 60, 110, 60, 90, 80 |
+| Burst, then stay on empty | 60, 110 |
 
 To replace a piece, save over its image, then rebuild the atlas and the [database](assets.md#asset-database). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
 

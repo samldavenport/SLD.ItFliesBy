@@ -31,19 +31,6 @@ namespace ifb {
     static constexpr u32 GAME_SCENE_INTRO_SPAWN_X     = 2;
     static constexpr u32 GAME_SCENE_INTRO_SPAWN_Y     = 2;
 
-    // a piece of furniture, in tiles
-    // the width and height are the size of its sprite, so its pixels stay square
-    struct game_scene_intro_block_def {
-        const cchar* cstr_name_face;
-        const cchar* cstr_name_solid;
-        const cchar* cstr_sprite;
-        f32          col;       // the left edge
-        f32          cols;
-        f32          row_back;  // its footprint on the floor, the sprite stands on the front edge
-        f32          row_front;
-        f32          height;
-    };
-
     enum game_scene_intro_block_e {
         game_scene_intro_block_e_desk  = 0,
         game_scene_intro_block_e_bed   = 1,
@@ -51,24 +38,32 @@ namespace ifb {
         game_scene_intro_block_e_count = 3
     };
 
-    static const game_scene_intro_block_def GAME_SCENE_INTRO_BLOCKS[game_scene_intro_block_e_count] = {
+    IFB_U32(game_scene_intro_phase_u32)
+    enum game_scene_intro_phase_e {
+        game_scene_intro_phase_e_free_play           = 0, // the player can freely move about 
+        game_scene_intro_phase_e_start               = 1, // the empty room fades in 
+        game_scene_intro_phase_e_connor_enters       = 2,
+        game_scene_intro_phase_e_door_knock          = 3,
+        game_scene_intro_phase_e_connor_answers_door = 4,
+        game_scene_intro_phase_e_connor_carries_box  = 5,
+        game_scene_intro_phase_e_box_bounces         = 6,
+        game_scene_intro_phase_e_jig_enters          = 7,
+        game_scene_intro_phase_e_jig_talks           = 8
+    };
+
+    static const game_block_entity_def GAME_SCENE_INTRO_BLOCKS[game_scene_intro_block_e_count] = {
         { "INTRO-DESK",  "INTRO-DESK-SOLID",  "INTRO-DESK-AI-TMP",  0.08f, 100.0f / GAME_SCENE_INTRO_TILE_PX, 0.00f, 0.62f, 82.0f / GAME_SCENE_INTRO_TILE_PX },
         { "INTRO-BED",   "INTRO-BED-SOLID",   "INTRO-BED-AI-TMP",   2.98f, 128.0f / GAME_SCENE_INTRO_TILE_PX, 0.00f, 0.95f, 58.0f / GAME_SCENE_INTRO_TILE_PX },
         { "INTRO-CHAIR", "INTRO-CHAIR-SOLID", "INTRO-CHAIR-AI-TMP", 0.31f,  40.0f / GAME_SCENE_INTRO_TILE_PX, 0.62f, 1.12f, 58.0f / GAME_SCENE_INTRO_TILE_PX }
     };
 
-    // quads only have a front, so a block is a face on its front edge that's drawn,
-    // and an invisible box over its whole footprint that connor bumps into
-    struct game_scene_intro_block {
-        entity_id face;
-        entity_id solid;
-    };
 
     struct game_scene_intro {
-        hnd_scene              h_scene;
-        game_player_rig        rig;
-        game_map               map;
-        game_scene_intro_block blocks[game_scene_intro_block_e_count];
+        hnd_scene                  h_scene;
+        game_player_rig            rig;
+        game_map                   map;
+        game_scene_intro_phase_u32 phase;
+        game_block_entity          blocks[game_scene_intro_block_e_count];
     } static * _scene_intro;
 
     // the grid is the engine's, so it's put back when the scene exits
@@ -76,7 +71,6 @@ namespace ifb {
 
     inline void game_scene_intro_build_room  (game_map* map);
     inline bool game_scene_intro_place_wall  (const hnd_map h_map, const u32 row, const u32 col, const map_wall_orientation_e orientation, const cchar* sprite);
-    inline bool game_scene_intro_spawn_block (game_scene_intro_block& block, const game_scene_intro_block_def& def, const hnd_map h_map);
 
     IFB_GAME void
     game_scene_intro_enter(
@@ -92,6 +86,7 @@ namespace ifb {
 
         _scene_intro    = intro;
         intro->h_scene  = h_scene;
+        intro->phase    = game_scene_intro_phase_e_start; 
         ctx->player_rig = &intro->rig;
         ctx->map        = &intro->map;
 
@@ -103,7 +98,12 @@ namespace ifb {
 
         bool did_spawn = true;
         for (u32 i_block = 0; i_block < game_scene_intro_block_e_count; ++i_block) {
-            did_spawn &= game_scene_intro_spawn_block(intro->blocks[i_block], GAME_SCENE_INTRO_BLOCKS[i_block], intro->map.eng_hnd);
+            did_spawn &= game_entity_spawn_block(
+                intro->blocks[i_block],
+                GAME_SCENE_INTRO_BLOCKS[i_block],
+                GAME_SCENE_INTRO_ATLAS, 
+                intro->map.eng_hnd
+            );
         }
         assert(did_spawn);
         (void)did_spawn;
@@ -116,7 +116,13 @@ namespace ifb {
         const game_scene_arrival arrival = game_scene_get_arrival(spawn);
 
         // connor hasn't met jig yet, he's in the present that gets delivered
-        game_player_rig_init(&intro->rig, false);
+        const bool connor_has_jig = false;
+        const bool spawn_connor   = false;
+        game_player_rig_init(
+            &intro->rig,
+            connor_has_jig,
+            spawn_connor
+        );
         const bool did_place_rig = game_player_rig_place(
             &intro->rig,
             intro->map.eng_hnd,
@@ -148,7 +154,7 @@ namespace ifb {
         // the game context updates the player rig
         (void)eng_map_render(_scene_intro->map.eng_hnd);
         for (u32 i_block = 0; i_block < game_scene_intro_block_e_count; ++i_block) {
-            (void)eng_entity_render(_scene_intro->blocks[i_block].face);
+            (void)eng_entity_render(_scene_intro->blocks[i_block].id_face);
         }
     }
 
@@ -221,72 +227,5 @@ namespace ifb {
         did_place &= eng_map_wall_set        (h_map, row, col, orientation, map_color_e_none);
         did_place &= eng_map_wall_set_sprite (h_map, row, col, orientation, GAME_SCENE_INTRO_ATLAS, sprite);
         return(did_place);
-    }
-
-    inline bool
-    game_scene_intro_spawn_block(
-        game_scene_intro_block&           block,
-        const game_scene_intro_block_def& def,
-        const hnd_map                     h_map) {
-
-        const f32 tile = config::map_tile_unit_size;
-
-        block.face  = eng_entity_create(def.cstr_name_face);
-        block.solid = eng_entity_create(def.cstr_name_solid);
-        if (block.face == ENTITY_ID_INVALID || block.solid == ENTITY_ID_INVALID) return(false);
-
-        atype_sprite face = {0};
-        face.map_coords.h_map = h_map;
-        face.map_coords.col_x = def.col + (def.cols * 0.5f);
-        face.map_coords.lvl_y = 0.0f;
-        face.map_coords.row_z = def.row_front;
-        face.color.hex        = 0xFFFFFFFF;
-        face.quad.width       = def.cols   * tile;
-        face.quad.height      = def.height * tile;
-        if (!eng_map_get_pos_from_coords(face.map_coords, face.position)) return(false);
-
-        // quads are centered on their position, lift by half the height so it sits on the floor
-        face.position.y += face.quad.height * 0.5f;
-
-        const f32 solid_rows = def.row_front - def.row_back;
-
-        cmpnt_position solid_pos = face.position;
-        solid_pos.z -= solid_rows * tile * 0.5f;
-
-        cmpnt_map_coords solid_coords = face.map_coords;
-        solid_coords.row_z = def.row_back + (solid_rows * 0.5f);
-
-        cmpnt_bounds bounds;
-        bounds.x      = 0.0f;
-        bounds.y      = 0.0f;
-        bounds.width  = face.quad.width;
-        bounds.height = face.quad.height;
-        bounds.depth  = solid_rows * tile;
-
-        // the face would collide as a box around its quad, so it's masked off from everything
-        cmpnt_collider face_collider;
-        face_collider.proc               = NULL;
-        face_collider.mask_category      = 0;
-        face_collider.mask_collides_with = 0;
-        face_collider.is_trigger         = false;
-        face_collider.restitution        = 0.0f;
-
-        bool did_spawn = true;
-        did_spawn &= eng_entity_add_components (block.face, ARCHETYPE_SPRITE | cmpnt_type_e_collider);
-        did_spawn &= eng_atype_update_sprite   (block.face, face);
-        did_spawn &= eng_entity_set_sprite     (block.face, GAME_SCENE_INTRO_ATLAS, def.cstr_sprite);
-        did_spawn &= eng_cmpnt_update_collider (block.face, face_collider);
-
-        // the position goes after the map coordinates, which put it on the floor
-        did_spawn &= eng_entity_add_components(block.solid,
-            cmpnt_type_e_position   |
-            cmpnt_type_e_map_coords |
-            cmpnt_type_e_bounds     |
-            cmpnt_type_e_immovable
-        );
-        did_spawn &= eng_cmpnt_update_map_coords (block.solid, solid_coords);
-        did_spawn &= eng_cmpnt_update_position   (block.solid, solid_pos);
-        did_spawn &= eng_cmpnt_update_bounds     (block.solid, bounds);
-        return(did_spawn);
     }
 };
