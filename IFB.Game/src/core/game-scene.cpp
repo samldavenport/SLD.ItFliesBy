@@ -371,4 +371,117 @@ namespace ifb {
         }
         return(id);
     }
+    
+    IFB_GAME bool
+    game_scene_place_floor_grid(
+        const hnd_map  h_map,
+        const u32      count_rows,
+        const u32      count_cols,
+        const cchar*   atlas_name_cstr,
+        const cchar**  sprite_name_cstr_array) {
+
+        assert(h_map != INVALID_HANDLE);
+        assert(count_rows != 0);
+        assert(count_cols != 0);
+        assert(atlas_name_cstr != NULL);
+        assert(sprite_name_cstr_array != NULL);
+
+        bool did_build = true;
+        for (
+            u32 i_row = 0;
+                i_row < count_rows;
+              ++i_row) {
+
+            for (
+                u32 i_col = 0;
+                    i_col < count_cols;
+                  ++i_col
+                ) {
+
+                const u32    i_sprite         = (i_row * count_cols) + i_col;
+                const cchar* sprite_name_cstr = sprite_name_cstr_array[i_sprite];
+
+                did_build &= eng_map_set_tile_sprite(
+                    h_map,
+                    i_row,
+                    i_col,
+                    atlas_name_cstr,
+                    sprite_name_cstr
+                );
+            }
+        }
+        return(did_build);
+    }
+    
+    IFB_GAME bool
+    game_scene_place_wall_span_row(
+        const hnd_map h_map,
+        const u32     row,
+        const u32     col_start,
+        const u32     col_count,
+        const cchar*  atlas_name_cstr,
+        const cchar** sprite_name_cstr_array) {
+
+        assert(h_map                  != INVALID_HANDLE);
+        assert(col_count              != 0);
+        assert(atlas_name_cstr        != NULL);
+        assert(sprite_name_cstr_array != NULL);
+
+        bool did_build = true;
+        for(
+            u32 i_col = col_start;
+                i_col < col_count;
+              ++i_col) {
+
+            const cchar* sprite_name_cstr = sprite_name_cstr_array[i_col];
+
+            did_build &= game_scene_place_wall(
+                h_map,
+                row,
+                i_col,
+                map_wall_orientation_e_row,
+                atlas_name_cstr,
+                sprite_name_cstr
+            );
+        }
+
+        return(did_build);
+    }
+    
+    IFB_GAME bool
+    game_scene_place_wall_span_col(
+        const hnd_map h_map,
+        const u32     row_start,
+        const u32     row_count,
+        const u32     col,
+        const cchar*  atlas_name_cstr,
+        const cchar** sprite_name_cstr_array) {
+
+
+        assert(h_map                  != INVALID_HANDLE);
+        assert(row_count              != 0);
+        assert(atlas_name_cstr        != NULL);
+        assert(sprite_name_cstr_array != NULL);
+
+        bool did_build = true;
+        for(
+            u32 i_row = row_start;
+                i_row < row_count;
+              ++i_row) {
+
+            const cchar* sprite_name_cstr = sprite_name_cstr_array[i_row];
+
+            did_build &= game_scene_place_wall(
+                h_map,
+                i_row,
+                col,
+                map_wall_orientation_e_column,
+                atlas_name_cstr,
+                sprite_name_cstr
+            );
+        }
+
+        return(did_build);
+
+    }
 };
