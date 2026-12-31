@@ -166,7 +166,7 @@ namespace ifb {
         f32          height;
     };
 
-    static constexpr f32 GAME_BOOP_VOLUME      = 0.25f;
+    static constexpr f32 GAME_SFX_VOLUME       = 0.25f;
     static constexpr f32 GAME_MUSIC_VOLUME     = 0.3f;
     static constexpr f32 GAME_MUSIC_FADE_OUT_S = 1.25f; // from full volume to silent
 
@@ -179,7 +179,7 @@ namespace ifb {
 
     struct game_audio {
         hnd_audio_voice            h_music; // INVALID_HANDLE if it couldn't start, like without the sound bank
-        hnd_audio_voice            h_boop;  // stale once the boop finishes
+        hnd_audio_voice            h_sfx;   // stale once the sfx finishes
         game_audio_music_state_u32 music_state;
         f32                        fade_out_volume; // the music's volume while it fades out
     };

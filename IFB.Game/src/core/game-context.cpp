@@ -58,7 +58,7 @@ namespace ifb {
         ctx->is_action_pressed = false;
 
         // nothing is playing yet
-        audio->h_boop          = INVALID_HANDLE;
+        audio->h_sfx           = INVALID_HANDLE;
         audio->h_music         = INVALID_HANDLE;
         audio->music_state     = game_audio_music_state_e_none;
         audio->fade_out_volume = GAME_MUSIC_VOLUME;

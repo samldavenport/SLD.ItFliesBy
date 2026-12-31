@@ -1049,7 +1049,7 @@ namespace ifb {
     game_scene_intro_play_sound(
         const cchar* sound) {
 
-        (void)eng_audio_sound_play(sound, audio_group_e_sfx, GAME_BOOP_VOLUME, false);
+        (void)eng_audio_sound_play(sound, audio_group_e_sfx, GAME_SFX_VOLUME, false);
     }
 
     // pushes connor towards a spot, call it every step, true once he's there
