@@ -31,7 +31,7 @@ Each scene has its own arena from the [arena](memory.md) pool. `eng_scene_alloc`
 
 Not everything is owned by a scene yet:
 
-- **Sprite atlases, sounds, and event listeners** are global.
+- **Sprite atlases, sounds, and event listeners** are global. A scene with its own atlas loads it in `enter` before placing anything, and unloads it in `exit`. The scene's memory is already gone in `exit`, so keep the handle outside of it.
 - Destroying an entity doesn't clear its component, physics, or particle data. The slot is reused by the next entity.
 
 ### The Default Scene
@@ -252,7 +252,7 @@ The intro (`IFB.Game/src/scenes/game-scene-00-intro.cpp`, engine scene `INTRO`, 
 
 `enter` builds the room's map in code: a 4 × 5 tile floor, with 2 tile [walls](maps.md#wall-height) on three sides and the front open to the camera. The player rig is put on the map without Connor, who [walks in](#connors-entrance) later.
 
-The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprites are in `CORE-SPRITES`, and their names all end in `-AI-TMP`:
+The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprites are in their own atlas, `INTRO-SPRITES`, and their names all end in `-AI-TMP`:
 
 | Sprites | Size | Used for |
 | --- | --- | --- |
@@ -286,7 +286,7 @@ They're timed for zoomies at 20 tiles per second, the most the debug menu allows
 
 The door swings towards the camera, so it covers the doorway and Connor can appear behind it. Set `door.is_open` and `game_scene_intro_door_update` plays the frames, forwards to open it and backwards to close it, and swaps the wall between `INTRO-WALL-DOOR` and `INTRO-WALL-DOOR-OPEN`. The frames are drawn in perspective for a quad 1 tile wide and 1.5 tall at column 0.5, row 3.1, so they don't line up anywhere else.
 
-To replace a piece, save over its image, then rebuild the atlas and the [database](assets.md#asset-database). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
+To replace a piece, save over its image, then rebuild `INTRO-SPRITES` and the [database](assets.md#asset-database). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
 
 #### Connor's entrance
 

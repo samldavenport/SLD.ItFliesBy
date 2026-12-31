@@ -17,6 +17,7 @@
 #include "eng-entity.hpp"
 #include "eng-asset.hpp"
 #include "eng-scene.hpp"
+#include "eng-renderer.hpp"
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -230,6 +231,11 @@ namespace ifb {
             const u32        chunk_tile_count = chunk.count_rows * chunk.count_cols;
             assert(chunk.floor);
 
+            // the shader picks the chunk's atlas with this, without one on the gpu the tiles are solid colors
+            const u32  i_atlas      = renderer_get_sprite_atlas_index(chunk.h_atlas);
+            const bool has_atlas    = (i_atlas != INVALID_INDEX);
+            const u8   flags_sprite = has_atlas ? (u8)(map_tile_flag_e_textured | (i_atlas << MAP_TILE_ATLAS_INDEX_SHIFT)) : (u8)0;
+
             // neighboring tiles usually share a sprite,
             // so only look up the rect when it changes
             u32  i_sprite_prev       = INVALID_INDEX;
@@ -269,7 +275,7 @@ namespace ifb {
                 tile.flags    = floor_tile.flags;
                 tile.flags   &= (u8)~map_tile_flag_e_textured;
                 if (did_get_sprite_info) {
-                    tile.flags |= (u8)map_tile_flag_e_textured;
+                    tile.flags |= flags_sprite;
                 }
                 tile.u_left   = u_left;
                 tile.v_top    = v_top;
@@ -285,7 +291,10 @@ namespace ifb {
                 chunk_index < dims.count_chunks;
               ++chunk_index) {
 
-            const map_chunk& chunk = map_get_chunk(map_index, chunk_index);
+            const map_chunk& chunk        = map_get_chunk(map_index, chunk_index);
+            const u32        i_atlas      = renderer_get_sprite_atlas_index(chunk.h_atlas);
+            const bool       has_atlas    = (i_atlas != INVALID_INDEX);
+            const u8         flags_sprite = has_atlas ? (u8)(map_tile_flag_e_textured | (i_atlas << MAP_TILE_ATLAS_INDEX_SHIFT)) : (u8)0;
 
             for (
                 u32 orientation_index = 0;
@@ -323,7 +332,7 @@ namespace ifb {
                     tile.color    = (u8)wall.base_color.val;
                     tile.flags    = wall_flag;
                     if (did_get_sprite_info) {
-                        tile.flags |= (u8)map_tile_flag_e_textured;
+                        tile.flags |= flags_sprite;
                     }
                     tile.u_left   = u_left;
                     tile.v_top    = v_top;

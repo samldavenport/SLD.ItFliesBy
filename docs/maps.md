@@ -71,7 +71,7 @@ A map belongs to the [scene](scenes.md) that's bound when it's created or loaded
 - The chunk has to fit inside the map, and its tiles and walls have to fit in the map's tile and wall arrays.
 - Every tile in a new chunk is **navigable**. Tiles that aren't covered by a chunk aren't navigable.
 - Chunks can't overlap. A chunk that would overlap another one isn't created.
-- Each chunk can only use sprites from **one sprite atlas**. Setting a tile or wall sprite from a different atlas than the chunk already uses fails. `eng_map_chunk_set_sprite` sets every tile in the chunk and replaces the chunk's atlas.
+- Each chunk can only use sprites from **one sprite atlas**. Setting a tile or wall sprite from a different atlas than the chunk already uses fails. `eng_map_chunk_set_sprite` sets every tile in the chunk and replaces the chunk's atlas. Different chunks can use different atlases.
 
 `eng_map_get_navigable_bounds` returns the smallest tile area that contains every chunk.
 
@@ -178,7 +178,7 @@ With either tool, **middle drag** pans, **right drag** orbits around the point t
 
 ### Painting Tiles
 
-The palette on the left shows the sprites in an atlas, picked from the atlases in the runtime database. It starts on the active atlas, which is the only one the map draws with. Click a sprite to paint with it, or **No sprite** to clear tiles back to their chunk's color, like `-1` in a [map file](map-format.md). Picking from the palette switches to the Brush tool.
+The palette on the left shows the sprites in an atlas, picked from the atlases in the runtime database. It starts on the active atlas, the game's main one. Click a sprite to paint with it, or **No sprite** to clear tiles back to their chunk's color, like `-1` in a [map file](map-format.md). Picking from the palette switches to the Brush tool.
 
 The brush paints with the same calls as the map loader, so the view shows exactly what the game would:
 

@@ -374,13 +374,6 @@ namespace ifb {
 
         map_builder_palette_atlas();
 
-        // the tile shader only draws from the active atlas
-        const hnd_sprite_atlas h_active = eng_sprite_atlas_get_active();
-        if (brush.h_atlas != INVALID_HANDLE && brush.h_atlas != h_active) {
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "Not the active atlas,");
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "it won't draw right");
-        }
-
         ImGui::Separator();
 
         // clearing a tile is the -1 in a map file, the tile shows its chunk's color
@@ -467,7 +460,7 @@ namespace ifb {
 
         auto& brush = _map_builder.brush;
 
-        // start on the active atlas, it's the one the map draws with
+        // start on the active atlas, it's the game's main one
         if (brush.h_atlas == INVALID_HANDLE) {
             const hnd_sprite_atlas h_active = eng_sprite_atlas_get_active();
             const u32 count = eng_asset_runtime_get_count();

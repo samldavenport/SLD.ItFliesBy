@@ -27,6 +27,7 @@ namespace ifb {
     static constexpr f32 QUAD_SAMPLE_SOLID  = 0.0f; // the vertex color
     static constexpr f32 QUAD_SAMPLE_SPRITE = 1.0f; // the active sprite atlas, tinted by the vertex color
     static constexpr f32 QUAD_SAMPLE_FONT   = 2.0f; // the active font's coverage as the alpha of the vertex color
+    static constexpr f32 QUAD_SAMPLE_ATLAS  = 3.0f; // plus the atlas's index in the renderer, that atlas tinted by the vertex color
 
     struct quad_vertex {
         vec3           position;

@@ -667,7 +667,7 @@ namespace ifb {
         return(true);
     }
 
-    // the atlas the tile and quad shaders draw from, INVALID_HANDLE if none is active
+    // the atlas immediate sprites are drawn from, INVALID_HANDLE if none is active
     IFB_INTERNAL hnd_sprite_atlas
     renderer_get_active_sprite_atlas(
         void) {
@@ -687,6 +687,18 @@ namespace ifb {
 
         const render_sprite_atlas_texture* atlas = renderer_find_sprite_atlas_texture(h_atlas);
         return((atlas != NULL) ? atlas->texture_id : GL_ID_INVALID);
+    }
+
+    // which of the shaders' atlas samplers has the atlas, INVALID_INDEX if it isn't uploaded
+    IFB_INTERNAL u32
+    renderer_get_sprite_atlas_index(
+        const hnd_sprite_atlas h_atlas) {
+
+        assert(_renderer);
+        if (h_atlas == INVALID_HANDLE) return(INVALID_INDEX);
+
+        const render_sprite_atlas_texture* atlas = renderer_find_sprite_atlas_texture(h_atlas);
+        return((atlas != NULL) ? (u32)(atlas - _renderer->textures->sprite_atlas) : INVALID_INDEX);
     }
 
     IFB_INTERNAL bool
@@ -809,14 +821,59 @@ namespace ifb {
         return(NULL);
     }
 
-    // binds the active atlas to its texture slot, does nothing if no atlas is active
+    // the program has to be the active one, the samplers never change slots so this is only done once
+    IFB_INTERNAL bool
+    renderer_set_sprite_atlas_samplers(
+        gl_context*      gl,
+        const gl_program program) {
+
+        static const cchar* names[config::sprite_atlas_table_capacity] = {
+            "u_sprite_atlases[0]",
+            "u_sprite_atlases[1]",
+            "u_sprite_atlases[2]",
+            "u_sprite_atlases[3]"
+        };
+
+        bool did_set = true;
+        for (
+              u32 i_atlas = 0;
+                  i_atlas < config::sprite_atlas_table_capacity;
+                ++i_atlas) {
+
+            const gl_uniform uniform = gl_uniform_get_location(gl, program, names[i_atlas]);
+            did_set &= (uniform != GL_UNIFORM_INVALID);
+            did_set &= gl_uniform_set_s32x1(gl, uniform, (s32)(RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS_FIRST + i_atlas));
+        }
+        return(did_set);
+    }
+
+    // binds every uploaded atlas to its own texture slot, and the active one to the active slot
+    // the active one goes last, so texture slot 0 is the active one afterwards like everything else expects
     IFB_INTERNAL void
-    renderer_use_sprite_atlas_texture(
+    renderer_use_sprite_atlas_textures(
         void) {
 
         assert(_renderer);
         assert(_renderer->textures);
 
+        for (
+              u32 i_atlas = 0;
+                  i_atlas < config::sprite_atlas_table_capacity;
+                ++i_atlas) {
+
+            const gl_texture atlas_texture = _renderer->textures->sprite_atlas[i_atlas].texture_id;
+            if (atlas_texture == GL_ID_INVALID) continue;
+
+            const bool did_set_atlas = gl_context_set_texture_active(
+                _renderer->gl,
+                atlas_texture,
+                RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS_FIRST + i_atlas
+            );
+            assert(did_set_atlas);
+            (void)did_set_atlas;
+        }
+
+        glActiveTexture(GL_TEXTURE0 + RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS);
         const gl_texture texture = _renderer->textures->sprite_atlas_active;
         if (texture == GL_ID_INVALID) return;
 
@@ -850,8 +907,8 @@ namespace ifb {
         return(NULL);
     }
 
-    // binds the active font and sprite atlas for the quad shader
-    // the sprite atlas goes last, so texture slot 0 is the active one afterwards like everything else expects
+    // binds the active font and the sprite atlases for the quad shader
+    // the sprite atlases go last, so texture slot 0 is the active one afterwards like everything else expects
     IFB_INTERNAL void
     renderer_use_quad_textures(
         void) {
@@ -870,8 +927,7 @@ namespace ifb {
             (void)did_set;
         }
 
-        glActiveTexture(GL_TEXTURE0 + RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS);
-        renderer_use_sprite_atlas_texture();
+        renderer_use_sprite_atlas_textures();
     }
 
     //--------------------------------------------------------------------

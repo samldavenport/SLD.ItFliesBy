@@ -39,6 +39,9 @@ namespace ifb {
         map_tile_flag_e_wall_column = bit_value(3), // render only, the tile is a column wall
     };
 
+    // render only, the 2 bits after the flags are the index of the atlas the tile samples
+    static constexpr u32 MAP_TILE_ATLAS_INDEX_SHIFT = 4;
+
     enum map_wall_flag_e {
         map_wall_flag_e_placed   = bit_value(0),
         map_wall_flag_e_textured = bit_value(1),

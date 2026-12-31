@@ -110,6 +110,7 @@ struct renderer_tile_shader {
         // define vertex
         // the gl buffer is sized to hold everything the render buffer can
         gl_ok &= gl_context_set_shader_program (gl, shdr->gl.program);
+        gl_ok &= renderer_set_sprite_atlas_samplers (gl, shdr->gl.program);
         gl_ok &= gl_context_set_vertex_object  (gl, shdr->gl.vertex);
         gl_ok &= gl_context_set_buffer_vertex  (gl, shdr->gl.instance_buffer);
         gl_ok &= gl_buffer_set_vertex_data     (gl, shdr->gl.instance_buffer, tile_buf_vtx->data, tile_buf_vtx->capacity);
@@ -165,8 +166,8 @@ struct renderer_tile_shader {
         const u32   tile_count = tile_buf_vtx->count();
         const auto& cfg        = config_instance();
 
-        // set the texture
-        renderer_use_sprite_atlas_texture();
+        // set the textures, each chunk draws from its own atlas
+        renderer_use_sprite_atlas_textures();
 
         // update the shader and draw vertices
         bool gl_ok = true;
