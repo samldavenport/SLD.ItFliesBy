@@ -52,6 +52,7 @@ namespace ifb {
         assert(first >= game_scene_id_e_none && first < game_scene_id_e_count);
 
         _scene = &ctx->scene;
+        _scene->memory         = NULL;
         _scene->active         = game_scene_id_e_none;
         _scene->next           = game_scene_id_e_none;
         _scene->phase          = game_scene_phase_e_running;
@@ -272,6 +273,7 @@ namespace ifb {
         ctx->player_rig = NULL;
         ctx->map        = NULL;
         ctx->phys_test  = NULL;
+        _scene->memory  = NULL;
 
         if (_scene->active != game_scene_id_e_none) {
             GAME_SCENE_PROCS[_scene->active.val].exit(ctx);

@@ -174,6 +174,8 @@ The game runs one scene at a time (`IFB.Game/src/core/game-scene.cpp`). Each one
 
 `exit` runs after the scene's entities, maps, and `eng_scene_alloc` memory are gone, so it can't read them.
 
+A scene keeps its state in `game_context::scene.memory`: `enter` allocates it, and the scene's functions take `ctx` and cast it back to the scene's struct, like `game_scene_intro_get_memory`. It's set to NULL before `exit` runs, and stays NULL in a scene that doesn't set it. What `exit` needs, like the camera the physics test puts back, is kept in statics instead.
+
 Game functions are declared with `IFB_GAME` (`ifb-game.hpp`), which is `static`, the same as the engine's `IFB_INTERNAL`.
 
 ### Switching Scenes

@@ -44,7 +44,7 @@ namespace ifb {
     // STATE
     //--------------------------------------------------------------------
 
-    // what the controls change, in the scene's memory, NULL while it isn't the active scene
+    // what the controls change, in ctx->scene.memory while it's the active scene
     struct game_scene_ui_test {
         hnd_scene h_scene;
         u32       press_count;
@@ -57,7 +57,9 @@ namespace ifb {
         u32       shape;
         u32       backdrop;
         cchar     last_event[64]; // the last thing a control did, so every one is seen to report
-    } static * _scene_ui_test;
+    };
+
+    inline game_scene_ui_test* game_scene_ui_test_get_memory (game_context* ctx);
 
     inline void game_scene_ui_test_reset          (game_scene_ui_test* test);
     inline void game_scene_ui_test_draw_backdrop  (const game_scene_ui_test* test);
@@ -76,14 +78,13 @@ namespace ifb {
 
         assert(ctx);
         assert(h_scene != INVALID_HANDLE);
-        assert(_scene_ui_test == NULL);
 
-        auto test = (game_scene_ui_test*)eng_scene_alloc(h_scene, sizeof(game_scene_ui_test));
+        ctx->scene.memory = eng_scene_alloc(h_scene, sizeof(game_scene_ui_test));
+        auto test = (game_scene_ui_test*)ctx->scene.memory;
         assert(test != NULL);
         memset(test, 0, sizeof(game_scene_ui_test));
 
-        test->h_scene  = h_scene;
-        _scene_ui_test = test;
+        test->h_scene = h_scene;
 
         game_scene_ui_test_reset(test);
     }
@@ -92,10 +93,7 @@ namespace ifb {
     game_scene_ui_test_update_and_render(
         game_context* ctx) {
 
-        assert(ctx);
-        assert(_scene_ui_test);
-
-        auto test = _scene_ui_test;
+        auto test = game_scene_ui_test_get_memory(ctx);
 
         const hnd_scene h_scene = test->h_scene;
         if (!eng_scene_is_updating(h_scene) &&
@@ -160,13 +158,22 @@ namespace ifb {
         game_context* ctx) {
 
         assert(ctx);
-        assert(_scene_ui_test);
-        _scene_ui_test = NULL;
     }
 
     //--------------------------------------------------------------------
     // INTERNAL
     //--------------------------------------------------------------------
+
+    inline game_scene_ui_test*
+    game_scene_ui_test_get_memory(
+        game_context* ctx) {
+
+        assert(ctx);
+        assert(ctx->scene.memory);
+
+        auto test = (game_scene_ui_test*)ctx->scene.memory;
+        return(test);
+    }
 
     inline void
     game_scene_ui_test_reset(

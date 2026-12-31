@@ -381,6 +381,7 @@ namespace ifb {
     };
 
     struct game_scene_state {
+        void*                memory;          // the active scene's state, from eng_scene_alloc in its enter, NULL if it doesn't use it
         game_scene_id_u32    active;
         game_scene_id_u32    next;            // none when no switch is requested
         game_scene_phase_u32 phase;
