@@ -542,6 +542,18 @@ namespace ifb {
         const cchar*                 sprite_name_cstr
     );
 
+    IFB_GAME entity_id
+    game_scene_spawn_quad_entity(
+        const hnd_map h_map,
+        const f32     col,
+        const f32     row,
+        const f32     cols,
+        const f32     height,
+        const cchar*  entity_name_cstr,
+        const cchar*  atlas_name_cstr, 
+        const cchar*  sprite_name_cstr
+    );
+
     // scene triggers
     IFB_GAME void          game_scene_trigger_reset     (void);
     IFB_GAME entity_id     game_scene_trigger_spawn     (const game_scene_trigger_def& def);

@@ -320,4 +320,53 @@ namespace ifb {
         did_place &= eng_map_wall_set_sprite (h_map, row, col, orientation, atlas_name_cstr, sprite_name_cstr);
         return(did_place);
     }
+    
+    IFB_GAME entity_id
+    game_scene_spawn_quad_entity(
+        const hnd_map h_map,
+        const f32     col,
+        const f32     row,
+        const f32     cols,
+        const f32     height,
+        const cchar*  entity_name_cstr,
+        const cchar*  atlas_name_cstr, 
+        const cchar*  sprite_name_cstr) {
+
+        const f32 tile = config::map_tile_unit_size;
+
+        atype_sprite sprite = {0};
+        sprite.map_coords.h_map = h_map;
+        sprite.map_coords.col_x = col;
+        sprite.map_coords.lvl_y = 0.0f;
+        sprite.map_coords.row_z = row;
+        sprite.color.hex        = 0xFFFFFFFF;
+        sprite.quad.width       = cols   * tile;
+        sprite.quad.height      = height * tile;
+        if (!eng_map_get_pos_from_coords(sprite.map_coords, sprite.position)) return(ENTITY_ID_INVALID);
+
+        // quads are centered on their position, lift by half the height so it sits on the floor
+        sprite.position.y += sprite.quad.height * 0.5f;
+
+        // it would collide as a box around its quad, so it's masked off from everything
+        cmpnt_collider collider;
+        collider.proc               = NULL;
+        collider.mask_category      = 0;
+        collider.mask_collides_with = 0;
+        collider.is_trigger         = false;
+        collider.restitution        = 0.0f;
+
+        const entity_id id = eng_entity_create(entity_name_cstr);
+        if (id == ENTITY_ID_INVALID) return(ENTITY_ID_INVALID);
+
+        bool did_spawn = true;
+        did_spawn &= eng_entity_add_components (id, ARCHETYPE_SPRITE | cmpnt_type_e_collider);
+        did_spawn &= eng_atype_update_sprite   (id, sprite);
+        did_spawn &= eng_entity_set_sprite     (id, atlas_name_cstr, sprite_name_cstr);
+        did_spawn &= eng_cmpnt_update_collider (id, collider);
+        if (!did_spawn) {
+            eng_entity_destroy_by_id(id);
+            return(ENTITY_ID_INVALID);
+        }
+        return(id);
+    }
 };

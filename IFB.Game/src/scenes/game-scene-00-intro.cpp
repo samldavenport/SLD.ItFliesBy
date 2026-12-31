@@ -274,7 +274,6 @@ namespace ifb {
     static bool _scene_intro_was_grid_visible;
 
     inline void      game_scene_intro_build_room            (game_map* map);
-    inline entity_id game_scene_intro_spawn_quad            (const cchar* name, const cchar* sprite_name, const hnd_map h_map, const f32 col, const f32 row, const f32 cols, const f32 height);
     inline void      game_scene_intro_box_place             (game_scene_intro_box* box, const hnd_map h_map, const f32 col, const f32 row, const f32 lift);
     inline bool      game_scene_intro_walk_connor           (const f32 col, const f32 row, const f32 tiles_per_s);
     inline bool      game_scene_intro_door_spawn            (game_scene_intro_door* door, const hnd_map h_map);
@@ -344,14 +343,15 @@ namespace ifb {
 
         // the box isn't drawn until connor picks it up
         intro->box.is_visible = false;
-        intro->box.id         = game_scene_intro_spawn_quad(
-            "INTRO-BOX",
-            GAME_SCENE_INTRO_BOX_SPRITE_IDLE,
+        intro->box.id         = game_scene_spawn_quad_entity(
             intro->map.eng_hnd,
             GAME_SCENE_INTRO_BOX_COL,
             GAME_SCENE_INTRO_BOX_ROW,
             GAME_SCENE_INTRO_BOX_QUAD_SIZE,
-            GAME_SCENE_INTRO_BOX_QUAD_SIZE
+            GAME_SCENE_INTRO_BOX_QUAD_SIZE,
+            "INTRO-BOX",
+            GAME_SCENE_INTRO_ATLAS,
+            GAME_SCENE_INTRO_BOX_SPRITE_IDLE
         );
         did_spawn &= (intro->box.id != ENTITY_ID_INVALID);
         did_spawn &= game_scene_intro_burst_create(intro);
@@ -474,7 +474,8 @@ namespace ifb {
                 col, 
                 map_wall_orientation_e_row,
                 GAME_SCENE_INTRO_ATLAS,
-                sprite);
+                sprite
+            );
         }
         for (u32 row = 0; row < rows; ++row) {
             const cchar* sprite_left = (row == GAME_SCENE_INTRO_DOOR_ROW) ? "INTRO-WALL-DOOR-AI-TMP" : "INTRO-WALL-LEFT-AI-TMP";
@@ -483,55 +484,6 @@ namespace ifb {
         }
         assert(did_build);
         (void)did_build;
-    }
-
-    // an upright sprite with its bottom edge on the floor, that doesn't collide with anything, sized in tiles
-    inline entity_id
-    game_scene_intro_spawn_quad(
-        const cchar*  name,
-        const cchar*  sprite_name,
-        const hnd_map h_map,
-        const f32     col,
-        const f32     row,
-        const f32     cols,
-        const f32     height) {
-
-        const f32 tile = config::map_tile_unit_size;
-
-        atype_sprite sprite = {0};
-        sprite.map_coords.h_map = h_map;
-        sprite.map_coords.col_x = col;
-        sprite.map_coords.lvl_y = 0.0f;
-        sprite.map_coords.row_z = row;
-        sprite.color.hex        = 0xFFFFFFFF;
-        sprite.quad.width       = cols   * tile;
-        sprite.quad.height      = height * tile;
-        if (!eng_map_get_pos_from_coords(sprite.map_coords, sprite.position)) return(ENTITY_ID_INVALID);
-
-        // quads are centered on their position, lift by half the height so it sits on the floor
-        sprite.position.y += sprite.quad.height * 0.5f;
-
-        // it would collide as a box around its quad, so it's masked off from everything
-        cmpnt_collider collider;
-        collider.proc               = NULL;
-        collider.mask_category      = 0;
-        collider.mask_collides_with = 0;
-        collider.is_trigger         = false;
-        collider.restitution        = 0.0f;
-
-        const entity_id id = eng_entity_create(name);
-        if (id == ENTITY_ID_INVALID) return(ENTITY_ID_INVALID);
-
-        bool did_spawn = true;
-        did_spawn &= eng_entity_add_components (id, ARCHETYPE_SPRITE | cmpnt_type_e_collider);
-        did_spawn &= eng_atype_update_sprite   (id, sprite);
-        did_spawn &= eng_entity_set_sprite     (id, GAME_SCENE_INTRO_ATLAS, sprite_name);
-        did_spawn &= eng_cmpnt_update_collider (id, collider);
-        if (!did_spawn) {
-            eng_entity_destroy_by_id(id);
-            return(ENTITY_ID_INVALID);
-        }
-        return(id);
     }
 
     // the door starts closed, and isn't drawn until it opens
@@ -543,14 +495,15 @@ namespace ifb {
         door->frame   = GAME_SCENE_INTRO_DOOR_FRAME_CLOSED;
         door->timer_s = 0.0f;
         door->is_open = false;
-        door->id      = game_scene_intro_spawn_quad(
-            "INTRO-DOOR",
-            GAME_SCENE_INTRO_DOOR_SPRITES[0],
+        door->id      = game_scene_spawn_quad_entity(
             h_map,
             GAME_SCENE_INTRO_DOOR_QUAD_COL,
             GAME_SCENE_INTRO_DOOR_QUAD_ROW,
             GAME_SCENE_INTRO_DOOR_QUAD_WIDTH,
-            GAME_SCENE_INTRO_DOOR_QUAD_HEIGHT
+            GAME_SCENE_INTRO_DOOR_QUAD_HEIGHT,
+            "INTRO-DOOR",
+            GAME_SCENE_INTRO_ATLAS,
+            GAME_SCENE_INTRO_DOOR_SPRITES[0]
         );
         return(door->id != ENTITY_ID_INVALID);
     }
