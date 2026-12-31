@@ -305,6 +305,28 @@ namespace ifb {
     }
 
     IFB_ENGINE_API bool
+    eng_map_set_wall_height(
+        const hnd_map map,
+        const f32     height_tiles) {
+
+        assert(map != INVALID_HANDLE);
+
+        const bool did_set = map_set_wall_height(map, height_tiles);
+        return(did_set);
+    }
+
+    IFB_ENGINE_API bool
+    eng_map_get_wall_height(
+        const hnd_map map,
+        f32&          height_tiles) {
+
+        assert(map != INVALID_HANDLE);
+
+        const bool did_get = map_get_wall_height(map, height_tiles);
+        return(did_get);
+    }
+
+    IFB_ENGINE_API bool
     eng_map_get_dimensions(
         const hnd_map map,
         u32&          count_rows,

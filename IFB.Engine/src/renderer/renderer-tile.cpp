@@ -27,6 +27,7 @@ struct renderer_tile_shader {
            gl_uniform u_map_offset_rows;
            gl_uniform u_map_offset_cols;
            gl_uniform u_tile_unit_size;
+           gl_uniform u_wall_height;
            gl_uniform u_color_table;
        } gl;
     };
@@ -95,6 +96,7 @@ struct renderer_tile_shader {
         shdr->gl.u_map_offset_rows = gl_uniform_get_location(gl, shdr->gl.program, "u_map_offset_rows"); 
         shdr->gl.u_map_offset_cols = gl_uniform_get_location(gl, shdr->gl.program, "u_map_offset_cols"); 
         shdr->gl.u_tile_unit_size  = gl_uniform_get_location(gl, shdr->gl.program, "u_tile_unit_size"); 
+        shdr->gl.u_wall_height     = gl_uniform_get_location(gl, shdr->gl.program, "u_wall_height"); 
         shdr->gl.u_color_table     = gl_uniform_get_location(gl, shdr->gl.program, "u_color_table"); 
         assert(shdr->gl.u_view_proj       != GL_UNIFORM_INVALID);
         assert(shdr->gl.u_map_count_cols  != GL_UNIFORM_INVALID);
@@ -102,6 +104,7 @@ struct renderer_tile_shader {
         assert(shdr->gl.u_map_offset_rows != GL_UNIFORM_INVALID);
         assert(shdr->gl.u_map_offset_cols != GL_UNIFORM_INVALID);
         assert(shdr->gl.u_tile_unit_size  != GL_UNIFORM_INVALID);
+        assert(shdr->gl.u_wall_height     != GL_UNIFORM_INVALID);
         assert(shdr->gl.u_color_table     != GL_UNIFORM_INVALID);
 
         // define vertex
@@ -154,6 +157,10 @@ struct renderer_tile_shader {
         vec3 map_origin;
         map_get_origin(map_hnd, map_origin);
 
+        // the wall height is in tiles
+        f32 map_wall_height = MAP_WALL_HEIGHT_DEFAULT;
+        map_get_wall_height(map_hnd, map_wall_height);
+
         // get tile count and config for tile size
         const u32   tile_count = tile_buf_vtx->count();
         const auto& cfg        = config_instance();
@@ -169,6 +176,7 @@ struct renderer_tile_shader {
         gl_ok &= gl_uniform_set_s32x1               (gl, shdr->gl.u_map_offset_rows, 0);
         gl_ok &= gl_uniform_set_s32x1               (gl, shdr->gl.u_map_offset_cols, 0);
         gl_ok &= gl_uniform_set_f32x1               (gl, shdr->gl.u_tile_unit_size,  cfg.map_tile_unit_size);
+        gl_ok &= gl_uniform_set_f32x1               (gl, shdr->gl.u_wall_height,     map_wall_height * cfg.map_tile_unit_size);
         gl_ok &= gl_uniform_set_mat4                (gl, shdr->gl.u_view_proj,       view_proj_xform.m);
         gl_ok &= gl_uniform_set_f32_array           (gl, shdr->gl.u_color_table,     (f32*)color_vec4_array, color_count);
         gl_ok &= gl_context_set_vertex_object       (gl, shdr->gl.vertex);

@@ -49,6 +49,7 @@ This is version **1** of the format. It only covers what the engine supports tod
 | `rows` | integer | yes | Number of tile rows (the z axis). |
 | `cols` | integer | yes | Number of tile columns (the x axis). (rows + 1) × (cols + 1) has to be 65535 or less, see [Map Size](maps.md#map-size). |
 | `origin` | `[x, y, z]` | no | Where the map sits in the world, passed to `eng_map_set_origin`. Defaults to `[0, 0, 0]`. |
+| `wall_height` | number | no | How tall every wall on the map is, in tiles, passed to `eng_map_set_wall_height`. More than `0`, and `16` at most. Defaults to `1`. See [Wall Height](maps.md#wall-height). |
 | `chunks` | array | yes | The map's chunks. See [Chunks](#chunks). |
 | `walls` | array | no | The map's walls. See [Walls](#walls). |
 
@@ -123,7 +124,7 @@ hnd_map h_map = eng_map_load("DEV-MAP");
 
 `eng_map_load` reads the JSON from the runtime database into a temporary arena and hands it to `map_parse_from_json` (`IFB.Engine/src/map/map.cpp`), which builds the map with the same calls as these public functions, in this order:
 
-1. `eng_map_create(name, rows, cols)`, then `eng_map_set_origin(origin)` if `origin` is given.
+1. `eng_map_create(name, rows, cols)`, then `eng_map_set_origin(origin)` if `origin` is given, and `eng_map_set_wall_height(wall_height)` if `wall_height` is.
 2. For each chunk, in order: `eng_map_chunk_create(rows, cols, row, col, color)`.
 3. For each chunk with sprites, for each tile whose entry isn't `-1`: `eng_map_set_tile_sprite(row, col, atlas, sprites[entry])`, with the tile's map coordinates.
 4. For each wall run, for each wall in it: `eng_map_wall_set(row, col, orientation, color)`, then `eng_map_wall_set_sprite` if it has a sprite.
@@ -148,6 +149,7 @@ The rules the API enforces apply to the file too:
 - A chunk with no sprites on its tiles is written as a solid color, without `atlas`, `sprites`, or `tiles`, even if it had sprites before.
 - Walls are written as runs: row walls first, a line at a time from row 0, then column walls from column 0. A run goes on while the walls are next to each other and have the same color and sprite. `length` is always written.
 - `origin` is only written when it isn't `[0, 0, 0]`.
+- `wall_height` is only written when it isn't `1`.
 - The map's name has to be 1 to 15 characters, without `"` or `\`.
 
 Hand-written files can be laid out however you like. They're written in this layout the next time they're saved.

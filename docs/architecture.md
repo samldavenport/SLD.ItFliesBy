@@ -19,9 +19,17 @@ Each module compiles as a single translation unit:
 | --- | --- |
 | IFB.Engine | `IFB.Engine/src/engine/eng.cpp` |
 | IFB.GUI | `IFB.GUI/src/gui.cpp` |
-| IFB.Game | `IFB.Game/src/game-win32-main.cpp` |
+| IFB.Game | `IFB.Game/src/core/game-win32-main.cpp` |
 
 CMake globs the other `.cpp` files and marks them `HEADER_FILE_ONLY`, so they show up in the IDE but only build through the unity file. A new source file has to be `#include`d from the unity file to be compiled.
+
+The game's source is split into three folders in `IFB.Game/src`. They're all on the include path, so files include each other by name alone:
+
+| Folder | Contents |
+| --- | --- |
+| `core` | The entry point and the game's systems: the context, Connor, NPCs, audio, UI, dialog, and scene switching |
+| `scenes` | The real game scenes, numbered in the order they're played: the intro |
+| `tests` | The test scenes: dev, Cliff Town, physics, and UI |
 
 ## Startup
 
@@ -30,7 +38,7 @@ CMake globs the other `.cpp` files and marks them `HEADER_FILE_ONLY`, so they sh
 1. Builds an `eng_mem_map`: a fixed stack buffer plus one `VirtualAlloc` reservation per system (core, files, rendering, entities, components, physics, tiles, particles, assets, sprites, events, jobs, arenas, ...).
 2. Calls `eng_context_create` with the memory map and two callbacks: `game_proc` (game update) and `render_proc` (GUI render).
 3. Calls `eng_context_startup`, which starts every manager. The scene manager starts last, and creates and binds the [default scene](scenes.md#the-default-scene).
-4. Creates the game context (`game_context_create_and_init`), which enters the first scene (the dev scene), and opens the GUI.
+4. Creates the game context (`game_context_create_and_init`), which starts without a scene (pick one from **Game > Scenes** or **Game > Testing**), and opens the GUI.
 5. Calls `eng_context_run` until it returns `false`.
 6. Calls `eng_context_shutdown`, which stops the worker threads first, then shuts down the assets and the platform.
 

@@ -30,6 +30,7 @@ uniform vec3  u_map_origin;
 uniform int   u_map_offset_rows;
 uniform int   u_map_offset_cols;
 uniform float u_tile_unit_size;
+uniform float u_wall_height; // world units
 uniform vec4  u_color_table[16];
 
 // vertex output
@@ -80,13 +81,14 @@ main() {
     // calculate the world position
     // floors lie flat on the tile,
     // row walls stand on the line z = row and run along x,
-    // column walls stand on the line x = col and run along z
+    // column walls stand on the line x = col and run along z,
+    // a wall's sprite covers its whole height
     vec3 local_position;
     if (is_wall_row) {
-        local_position = vec3(position.x * u_tile_unit_size, position.y * u_tile_unit_size, 0.0);
+        local_position = vec3(position.x * u_tile_unit_size, position.y * u_wall_height, 0.0);
     }
     else if (is_wall_column) {
-        local_position = vec3(0.0, position.y * u_tile_unit_size, position.x * u_tile_unit_size);
+        local_position = vec3(0.0, position.y * u_wall_height, position.x * u_tile_unit_size);
     }
     else {
         local_position = vec3(position.x * u_tile_unit_size, 0.0, position.y * u_tile_unit_size);

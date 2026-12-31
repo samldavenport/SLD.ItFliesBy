@@ -68,8 +68,9 @@ namespace ifb {
             _gui_str->menu_game_menu_scenes_item_cliff_town,
             NULL,
             NULL,
+            _gui_str->menu_game_menu_scenes_item_intro,
         };
-        static_assert(game_scene_id_e_count == 5, "add the new scene to scene_labels");
+        static_assert(game_scene_id_e_count == 6, "add the new scene to scene_labels");
 
         game_scene_id_e scene_picked = game_scene_id_e_none;
 

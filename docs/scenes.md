@@ -164,7 +164,7 @@ The backdrop stands just behind the far edge of the map being drawn, so nothing 
 
 ## In the Game
 
-The game runs one scene at a time (`IFB.Game/src/game-scene.cpp`). Each one has an ID in `game_scene_id_e`, an engine scene name in `GAME_SCENE_NAMES`, and three procs in the `GAME_SCENE_PROCS` table:
+The game runs one scene at a time (`IFB.Game/src/core/game-scene.cpp`). Each one has an ID in `game_scene_id_e`, an engine scene name in `GAME_SCENE_NAMES`, and three procs in the `GAME_SCENE_PROCS` table:
 
 | Proc | When it runs | What it does |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ The fade's time step is capped at `GAME_SCENE_FADE_MAX_DT` (1/30 s), so a long f
 
 The new scene enters a frame after the transition because entity IDs are a hash of the entity's name, and creating an entity whose name is already taken asserts. The old scene's entities, like `CONNOR`, are only destroyed at the start of the next frame, so a scene can't create its own `CONNOR` until then.
 
-`game_scene_init` enters the first scene right away, since nothing is running yet, and fades it in from black.
+`game_scene_init` enters the first scene right away, since nothing is running yet, and fades it in from black. With `game_scene_id_e_none`, which is what the game passes for now, it starts without a scene: only the engine's default scene is running, and the screen only shows the engine's grid until a scene is requested.
 
 ### Arrivals
 
@@ -246,17 +246,103 @@ The NPC manager is on the game context's global arena, so it outlives the scenes
 
 The NPCs passed to `game_scene_request` in `npc_keep` are kept through the switch. The rest are forgotten (`game_npc_mngr_reset_all_except`). A kept NPC that the next scene doesn't spawn stays in the manager without being placed, and isn't updated or drawn until a later scene spawns it again.
 
+### The Intro
+
+The intro (`IFB.Game/src/scenes/game-scene-00-intro.cpp`, engine scene `INTRO`, `game_scene_id_e_intro`) is the start of the game. It takes place in Connor's studio apartment, and plays `INTRO-LOOP-AI-TMP`, a placeholder song. Open it from **Game > Scenes** in the GUI.
+
+`enter` builds the room's map in code: a 4 × 5 tile floor, with 2 tile [walls](maps.md#wall-height) on three sides and the front open to the camera. The player rig is put on the map without Connor, who [walks in](#connors-entrance) later.
+
+The art is a placeholder. Its images are `assets/images/intro-*.png`, its sprites are in `CORE-SPRITES`, and their names all end in `-AI-TMP`:
+
+| Sprites | Size | Used for |
+| --- | --- | --- |
+| `INTRO-FLOOR-<row>-<col>-AI-TMP` | 64 × 64 | The floor, one picture cut into tiles since the rug and the planks run across them |
+| `INTRO-WALL-BACK`, `-LEFT`, `-RIGHT` | 64 × 128 | Plain walls, each one repeats along its side |
+| `INTRO-WALL-WINDOW-LEFT`, `-RIGHT` | 64 × 128 | The window over the bed, which covers 2 tiles of the back wall |
+| `INTRO-WALL-DOOR`, `INTRO-WALL-DOOR-OPEN` | 64 × 128 | The left wall at row 2, with the door closed, and with an empty doorway |
+| `INTRO-DOOR-SWING-0` to `-5` | 64 × 96 | The door swinging into the room |
+| `INTRO-DESK`, `INTRO-BED`, `INTRO-CHAIR` | 100 × 82, 128 × 58, 40 × 58 | The furniture |
+| `INTRO-PRESENT-IDLE`, `-SHAKE-0` to `-3`, `-JUMP-0` to `-7`, `-BURST-0`, `-BURST-1`, `-EMPTY` | 96 × 96 | The delivery box Jig comes in |
+
+Every frame of the box is the same size with the floor along its bottom edge, so it goes on one 1.5 × 1.5 tile quad that never moves. The hop is drawn into the frames. The timing it was drawn for:
+
+| Animation | Milliseconds per frame |
+| --- | --- |
+| Shake, loops | 50 each |
+| Jump, crouch to landing | 80, 110, 50, 60, 110, 60, 90, 80 |
+| Burst, then stay on empty | 60, 110 |
+
+The box has placeholder sounds timed to those frames, Jig powering up inside of it:
+
+| Sound | Length | Used for |
+| --- | --- | --- |
+| `JIG-SHAKE-AI-TMP` | 0.4 s | 2 loops of the shake, a chirp on every frame |
+| `JIG-JUMP-1-AI-TMP` to `-3` | 0.62 s | One jump, each higher than the last. Started on the first jump frame, the power up starts as the box leaves the floor, and the thump is when it lands |
+| `JIG-BURST-AI-TMP` | 0.9 s | The box bursting open, then Jig taking off. It ends on the pitch `JIG-ZOOM-AWAY-AI-TMP` starts on |
+| `JIG-ZOOM-AWAY-AI-TMP` | 0.55 s | The start of the zoomies, Jig flying off. It picks up where the burst ends |
+| `JIG-ZOOM-1-AI-TMP` to `-3` | 0.45 s | One pass across the screen, with a doppler drop as he goes by. Start one every time `maneuver.accum` goes up, except for the way back, and take turns between the 3 |
+
+They're timed for zoomies at 20 tiles per second, the most the debug menu allows. A pass takes about 0.42 s then, and he's loudest halfway through. The passes can overlap, so each one needs its own voice, `game_audio_play_sfx` would skip some of them.
+
+The door swings towards the camera, so it covers the doorway and Connor can appear behind it. Set `door.is_open` and `game_scene_intro_door_update` plays the frames, forwards to open it and backwards to close it, and swaps the wall between `INTRO-WALL-DOOR` and `INTRO-WALL-DOOR-OPEN`. The frames are drawn in perspective for a quad 1 tile wide and 1.5 tall at column 0.5, row 3.1, so they don't line up anywhere else.
+
+To replace a piece, save over its image, then rebuild the atlas and the [database](assets.md#asset-database). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
+
+#### Connor's entrance
+
+The scene runs in phases (`game_scene_intro_phase_e`), and `phase_timer_s` is the time spent in the current one. After a 3 second pause, `connor_enters` plays these steps (`game_scene_intro_step_e`):
+
+| Step | What happens |
+| --- | --- |
+| `open_door` | The door swings open. After `GAME_SCENE_INTRO_ENTER_PAUSE_S`, Connor appears at column 0.37, row 2.5, where the open door hides all of him |
+| `walk` | He's pushed to the right with `GAME_SCENE_INTRO_ENTER_WALK_FORCE`, about 1.5 tiles a second. The door closes behind him from column 1.5 |
+| `stop` | He isn't pushed anymore, and slows to a stop near the center of the room |
+
+The rig doesn't have Connor until he stops, so the scene updates him itself and the movement keys do nothing. Then `has_connor` is set, and the phase changes to `connor_talks`, which opens a dialog with `GAME_SCENE_INTRO_CONNOR_TEXT`. Once the player dismisses it with E, there's a pause (`GAME_SCENE_INTRO_KNOCK_PAUSE_S`), then the phase changes to `door_knock`: `KNOCK-3-AI-TMP` (`assets/sounds/knock-3.wav`, a placeholder) plays once, and Connor turns to the door. When the 3 knocks are over (`GAME_SCENE_INTRO_KNOCK_S`), the phase changes to `connor_hears_knock`, which opens a dialog with `GAME_SCENE_INTRO_KNOCK_TEXT`. Once that's dismissed too, the phase changes to `connor_answers_door`, and the player can move Connor. Pressing E close to the door (`GAME_SCENE_INTRO_ANSWER_COLS`, `GAME_SCENE_INTRO_ANSWER_ROWS`) locks the keys again, and the phase changes to `connor_carries_box`, which plays these steps (`game_scene_intro_carry_e`):
+
+| Step | What happens |
+| --- | --- |
+| `doorway` | Connor steps into the doorway, where the open door hides all of him |
+| `pick_up` | The door opens, and he stays behind it for `GAME_SCENE_INTRO_BOX_PICK_UP_S` |
+| `carry` | He walks out with the box held ahead of him. The door closes behind him from column 1.5 |
+| `set_down` | He stops at column 2, and lowers the box to the floor at column 2.5, row 2.6 |
+
+Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`. The box doesn't collide with anything.
+
+The rest plays on its own:
+
+| Phase | What happens |
+| --- | --- |
+| `box_bounces` | The music stops, holding its place. After `GAME_SCENE_INTRO_BOUNCE_PAUSE_S`, the box goes through `GAME_SCENE_INTRO_BOX_MOVES`: shake, shake, jump, jump, jump, shake. Each move has its frames, its sound, and how long the box rests after |
+| `jig_enters` | The box bursts open with sparks and bigger bits that fall back down, from two particle emitters in the colors of Jig's trail. Jig is created here (`game_scene_intro_jig_pop_out`), and springs up out of the box to hover over it. `has_jig` is set |
+| `jig_zoomies` | When the burst's sound ends (`GAME_SCENE_INTRO_BURST_S`), he crosses the screen `GAME_SCENE_INTRO_ZOOMIES_COUNT` times at `GAME_SCENE_INTRO_ZOOMIES_SPEED`, with a sound for each pass, and goes back over the box |
+| `jig_talks` | Doesn't do anything yet. Jig hovers over the box facing Connor, the music is still paused, and the keys stay locked |
+
+These sounds go through `game_scene_intro_play_sound`, which gives each one its own voice.
+
+`game_scene_intro_walk_connor` walks him to a spot in these steps. It's called every step, and returns true once he's there.
+
+The keys are also locked from the end of his entrance until the second dialog is dismissed. Both use `game_player_rig::is_scene_locked`. A scene sets that one itself, since the game context works out `is_input_locked` again every update.
+
+If the walk force changes, `GAME_SCENE_INTRO_ENTER_COL_COAST` has to change too, since a faster walk takes longer to stop.
+
+This is also the scene where Connor meets Jig, so the rig starts without either of them: `game_player_rig_init(rig, false, false)`. Jig is added when he bursts out of the box. `game_player_rig::has_jig` and `has_connor` say whether the rig has them. `jig` isn't valid until it has him, but `connor` always is, he's just not updated or drawn. The other scenes pass `true` for both.
+
+Each piece of furniture is a block (`game_scene_intro_block_def`). A quad only has a front, so a block is two entities: its sprite on the front edge that doesn't collide with anything, and an invisible, immovable box over its whole footprint for Connor to bump into.
+
+The engine's grid is hidden while the intro is active, and put back when it exits.
+
 ### The Dev Scene
 
-The dev scene (`IFB.Game/src/game-scene-dev.cpp`, engine scene `DEV`) is the first scene. Its `enter` loads `DEV-MAP` and its parallax, and spawns the player rig, the four boxes, Rose, and a [trigger](#scene-triggers) on the wall along the top of the first chunk that goes to Cliff Town. The rig is created with `game_player_rig_init` and put on the map with `game_player_rig_place` (a map, chunk, and tile in the chunk, the same addressing as the boxes and NPCs) at the [arrival](#arrivals), or at chunk 0, tile 5, 5 between the boxes. `game_player_rig_place` can also be called again to move the rig. Its state is one `game_scene_dev` struct in its scene memory. The scene owns `DEV-MAP`, so the engine destroys it with the scene, and entering again can load it under the same name.
+The dev scene (`IFB.Game/src/tests/game-scene-dev.cpp`, engine scene `DEV`) is where the game's features are tried out. Its `enter` loads `DEV-MAP` and its parallax, and spawns the player rig, the four boxes, Rose, and a [trigger](#scene-triggers) on the wall along the top of the first chunk that goes to Cliff Town. The rig is created with `game_player_rig_init` and put on the map with `game_player_rig_place` (a map, chunk, and tile in the chunk, the same addressing as the boxes and NPCs) at the [arrival](#arrivals), or at chunk 0, tile 5, 5 between the boxes. `game_player_rig_place` can also be called again to move the rig. Its state is one `game_scene_dev` struct in its scene memory. The scene owns `DEV-MAP`, so the engine destroys it with the scene, and entering again can load it under the same name.
 
 ### Cliff Town
 
-Cliff town (`IFB.Game/src/game-scene-cliff-town.cpp`, engine scene `CLIFF-TOWN`) loads the `CLIFF-TOWN` map (`assets/maps/cliff-town.json`) and the cliffs parallax, and places the player rig at the [arrival](#arrivals), or on the road across the middle of the map (chunk 0, tile 12, 12). Walking off the west end of the road, through a trigger on the map's edge, goes back to the dev scene. Its state is one `game_scene_cliff_town` struct in its scene memory. Switch to it with `game_scene_request(game_scene_id_e_cliff_town)`, by walking through the dev scene's door, or from **Game > Scenes** in the GUI.
+Cliff town (`IFB.Game/src/tests/game-scene-cliff-town.cpp`, engine scene `CLIFF-TOWN`) loads the `CLIFF-TOWN` map (`assets/maps/cliff-town.json`) and the cliffs parallax, and places the player rig at the [arrival](#arrivals), or on the road across the middle of the map (chunk 0, tile 12, 12). Walking off the west end of the road, through a trigger on the map's edge, goes back to the dev scene. Its state is one `game_scene_cliff_town` struct in its scene memory. Switch to it with `game_scene_request(game_scene_id_e_cliff_town)`, by walking through the dev scene's door, or from **Game > Scenes** in the GUI.
 
 ### The Physics Test
 
-The physics test (`IFB.Game/src/game-scene-physics.cpp`, `game_scene_id_e_physics`) is a stress test for [physics](physics.md). It builds a walled arena map (32 × 20 tiles in one chunk, with a ring of wood tiles under the walls) and fills it with quads that fly off in random directions and ricochet off of each other and the walls. The quads have no drag and no top speed, so only collisions change their speed. The walls are invisible, immovable boxes whose masks only collide with the quads.
+The physics test (`IFB.Game/src/tests/game-scene-physics.cpp`, `game_scene_id_e_physics`) is a stress test for [physics](physics.md). It builds a walled arena map (32 × 20 tiles in one chunk, with a ring of wood tiles under the walls) and fills it with quads that fly off in random directions and ricochet off of each other and the walls. The quads have no drag and no top speed, so only collisions change their speed. The walls are invisible, immovable boxes whose masks only collide with the quads.
 
 Open it from **Game > Testing > Physics** in the GUI. While it's the active scene, the **Physics Test** window is open:
 
@@ -269,11 +355,11 @@ The settings and readouts are in `game_phys_test` (`ifb-game.hpp`). `game_contex
 
 ### The UI Test
 
-The UI test (`IFB.Game/src/game-scene-ui-test.cpp`, `game_scene_id_e_ui_test`) has one of every [in-game UI](ui.md) control, wired to a preview swatch so you can see them work. It has no map or entities, only the screen layer. Open it from **Game > Testing > UI**. See [The UI Test Scene](ui.md#the-ui-test-scene).
+The UI test (`IFB.Game/src/tests/game-scene-ui-test.cpp`, `game_scene_id_e_ui_test`) has one of every [in-game UI](ui.md) control, wired to a preview swatch so you can see them work. It has no map or entities, only the screen layer. Open it from **Game > Testing > UI**. See [The UI Test Scene](ui.md#the-ui-test-scene).
 
 ### Switching from the GUI
 
-**Game > Scenes** lists the dev scene and Cliff Town, and **Game > Testing** opens the physics test and the UI test, with the active one checked. The items are disabled while a switch is underway. The GUI is a separate library that can't call the game's functions, so it doesn't switch itself: `gui_render` returns the scene that was picked (`game_scene_id_e_none` if none was), and the game's render proc passes it to `game_scene_request` (`game-win32-main.cpp`). It's a fresh switch that keeps no NPCs, and it happens at the end of the next game update. Picking the active scene enters it again from the start.
+**Game > Scenes** lists the dev scene, Cliff Town, and the intro, and **Game > Testing** opens the physics test and the UI test, with the active one checked. The items are disabled while a switch is underway. The GUI is a separate library that can't call the game's functions, so it doesn't switch itself: `gui_render` returns the scene that was picked (`game_scene_id_e_none` if none was), and the game's render proc passes it to `game_scene_request` (`game-win32-main.cpp`). It's a fresh switch that keeps no NPCs, and it happens at the end of the next game update. Picking the active scene enters it again from the start.
 
 A new scene needs a label in `gui_strings` and in `scene_labels` in `gui_main_window` (`gui.cpp`). A `static_assert` on `game_scene_id_e_count` there catches a missing one.
 

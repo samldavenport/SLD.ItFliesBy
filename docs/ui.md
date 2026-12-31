@@ -1,6 +1,6 @@
 # In-Game UI
 
-The in-game UI (`IFB.Game/src/game-ui.cpp`, declared in `ifb-game.hpp`) is a set of controls drawn with [immediate drawing](renderer.md#immediate-drawing) on the screen layer: buttons, checkboxes, sliders, and drop downs. It's for UI that's part of the game, like menus. The ImGui windows are the developer tools, and are separate.
+The in-game UI (`IFB.Game/src/core/game-ui.cpp`, declared in `ifb-game.hpp`) is a set of controls drawn with [immediate drawing](renderer.md#immediate-drawing) on the screen layer: buttons, checkboxes, sliders, and drop downs. It's for UI that's part of the game, like menus. The ImGui windows are the developer tools, and are separate.
 
 The controls are **immediate mode**: nothing is created or kept. Each pass, the game calls a function for every control it wants on screen, and the function draws it, reads the mouse and keys, and returns whether the player did something to it.
 
@@ -85,7 +85,7 @@ Only the text changes. The border and fill stay the same, so keep text in a cont
 
 ## The UI Test Scene
 
-**Game > Testing > UI** in the GUI opens the UI test scene (`IFB.Game/src/game-scene-ui-test.cpp`, `game_scene_id_e_ui_test`). It has one of every control, wired to a preview so you can see them work:
+**Game > Testing > UI** in the GUI opens the UI test scene (`IFB.Game/src/tests/game-scene-ui-test.cpp`, `game_scene_id_e_ui_test`). It has one of every control, wired to a preview so you can see them work:
 
 | Control | Changes |
 | --- | --- |

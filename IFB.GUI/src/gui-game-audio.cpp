@@ -182,7 +182,7 @@ namespace ifb {
         ImGui::SeparatorText("Sound Effects");
 
         if (ImGui::Button("Play Boop")) {
-            (void)eng_audio_sound_play("BOOP", audio_group_e_sfx, GAME_BOOP_VOLUME, false);
+            (void)eng_audio_sound_play("BOOP", audio_group_e_sfx, GAME_SFX_VOLUME, false);
         }
     }
 

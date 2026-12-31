@@ -23,9 +23,9 @@ namespace ifb {
         hnd_arena arena_h = eng_arena_alloc();
         assert(arena_h != INVALID_INDEX);
 
-        auto ctx      =    (game_context*)eng_arena_push(arena_h, sizeof(game_context));
-        auto sprites  =    (game_sprites*)eng_arena_push(arena_h, sizeof(game_sprites));
-        auto audio    =      (game_audio*)eng_arena_push(arena_h, sizeof(game_audio));
+        auto ctx      = (game_context*)eng_arena_push(arena_h, sizeof(game_context));
+        auto sprites  = (game_sprites*)eng_arena_push(arena_h, sizeof(game_sprites));
+        auto audio    =   (game_audio*)eng_arena_push(arena_h, sizeof(game_audio));
 
         assert(ctx      != NULL);
         assert(sprites  != NULL);
@@ -58,7 +58,7 @@ namespace ifb {
         ctx->is_action_pressed = false;
 
         // nothing is playing yet
-        audio->h_boop          = INVALID_HANDLE;
+        audio->h_sfx           = INVALID_HANDLE;
         audio->h_music         = INVALID_HANDLE;
         audio->music_state     = game_audio_music_state_e_none;
         audio->fade_out_volume = GAME_MUSIC_VOLUME;
@@ -80,7 +80,8 @@ namespace ifb {
         // set before the first scene enters, the collision procs read it
         _game_ctx = ctx;
 
-        game_scene_init(ctx, game_scene_id_e_dev);
+        // no scene to start with, pick one from game > scenes or game > testing
+        game_scene_init(ctx, game_scene_id_e_none);
 
         return(ctx);
     }
@@ -146,7 +147,8 @@ namespace ifb {
             rig->is_input_locked = (
                 game_dialog_is_open()     ||
                 game_scene_is_switching() ||
-                ctx->is_paused
+                ctx->is_paused            ||
+                rig->is_scene_locked
             );
 
             game_player_rig_update_and_render (rig);

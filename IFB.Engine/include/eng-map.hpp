@@ -24,6 +24,10 @@ namespace ifb {
 
     static constexpr u32 MAP_NAME_LENGTH = 32;
 
+    // how tall a map's walls are, in tiles, every wall on a map is the same height
+    static constexpr f32 MAP_WALL_HEIGHT_DEFAULT = 1.0f;
+    static constexpr f32 MAP_WALL_HEIGHT_MAX     = 16.0f;
+
     //--------------------------------------------------------------------
     // ENUMS
     //--------------------------------------------------------------------
@@ -90,6 +94,8 @@ namespace ifb {
     IFB_INTERNAL bool                     map_get_navigable_bounds  (const hnd_map h_map, u32& row_min, u32& col_min, u32& row_max, u32& col_max);
     IFB_INTERNAL bool                     map_get_origin            (const hnd_map h_map, vec3& origin);
     IFB_INTERNAL bool                     map_set_origin            (const hnd_map h_map, const vec3& origin);
+    IFB_INTERNAL bool                     map_get_wall_height       (const hnd_map h_map, f32& height_tiles);
+    IFB_INTERNAL bool                     map_set_wall_height       (const hnd_map h_map, const f32 height_tiles);
     IFB_INTERNAL bool                     map_get_pos_from_coords   (const cmpnt_map_coords& coords, cmpnt_position& pos);
     IFB_INTERNAL bool                     map_get_coords_from_pos   (const cmpnt_position&   pos,    cmpnt_map_coords& coords);
     IFB_INTERNAL bool                     map_is_in_bounds          (const cmpnt_map_coords& coords);
@@ -255,6 +261,7 @@ namespace ifb {
         map_wall_array*  column_wall_array;
         map_wall_array*  row_wall_array;
         vec3*            origin;
+        f32*             wall_height; // in tiles
     };
 
     // a map can be any size whose tiles and walls fit the renderer's 16 bit tile index,

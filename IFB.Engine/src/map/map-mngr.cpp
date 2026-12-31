@@ -49,6 +49,7 @@ namespace ifb {
         const u32 size_floor  = cfg.map_capacity * sizeof(map_floor_array);
         const u32 size_walls  = cfg.map_capacity * sizeof(map_wall_array);
         const u32 size_origin = cfg.map_capacity * sizeof(vec3);
+        const u32 size_wall_height = cfg.map_capacity * sizeof(f32);
         const u32 size_wall_tiles = cfg.map_wall_capacity * sizeof(map_wall_tile);
 
         // allocate memory
@@ -63,6 +64,7 @@ namespace ifb {
         tbl_map->row_wall_array    = (map_wall_array*)reservation_push_bytes(_map_mngr->res, size_walls);
         tbl_map->column_wall_array = (map_wall_array*)reservation_push_bytes(_map_mngr->res, size_walls);
         tbl_map->origin      =            (vec3*)reservation_push_bytes(_map_mngr->res, size_origin);
+        tbl_map->wall_height =             (f32*)reservation_push_bytes(_map_mngr->res, size_wall_height);
         assert(tbl_map->hnd);
         assert(tbl_map->scene);
         assert(tbl_map->dims);
@@ -72,6 +74,7 @@ namespace ifb {
         assert(tbl_map->row_wall_array);
         assert(tbl_map->column_wall_array);
         assert(tbl_map->origin);
+        assert(tbl_map->wall_height);
         for (
             u32 map_index = 0;
                 map_index < cfg.map_capacity;

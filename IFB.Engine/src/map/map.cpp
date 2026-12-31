@@ -93,6 +93,7 @@ namespace ifb {
         origin.x          = 0.0f;
         origin.y          = 0.0f;
         origin.z          = 0.0f;
+        tbl_map->wall_height[index] = MAP_WALL_HEIGHT_DEFAULT;
 
         return(hnd);
     }
@@ -612,6 +613,39 @@ namespace ifb {
         }
 
         _map_mngr->tbl_map->origin[map_index] = origin;
+        return(true);
+    }
+
+    IFB_INTERNAL bool
+    map_get_wall_height(
+        const hnd_map map_hnd,
+        f32&          height_tiles) {
+
+        const u32 map_index = map_lookup_index(map_hnd);
+        if (map_index == INVALID_INDEX) {
+            return(false);
+        }
+
+        height_tiles = _map_mngr->tbl_map->wall_height[map_index];
+        return(true);
+    }
+
+    // it's only how tall the walls are drawn, they block the same at any height
+    IFB_INTERNAL bool
+    map_set_wall_height(
+        const hnd_map map_hnd,
+        const f32     height_tiles) {
+
+        const u32 map_index = map_lookup_index(map_hnd);
+        if (map_index == INVALID_INDEX) {
+            return(false);
+        }
+
+        // written so nan fails too
+        const bool is_valid = (height_tiles > 0.0f && height_tiles <= MAP_WALL_HEIGHT_MAX);
+        if (!is_valid) return(false);
+
+        _map_mngr->tbl_map->wall_height[map_index] = height_tiles;
         return(true);
     }
 
@@ -1344,6 +1378,15 @@ namespace ifb {
             );
         }
 
+        // the wall height is optional, but if it's there it has to be a valid number of tiles
+        if (did_parse && json_obj_has_member(map_obj, "wall_height")) {
+            f32 map_wall_height = 0.0f;
+            did_parse = (
+                json_obj_try_get_f32(map_obj, "wall_height", map_wall_height) &&
+                map_set_wall_height(h_map, map_wall_height)
+            );
+        }
+
         // chunks come before walls, because walls have to be on the edge of a chunk tile
         // a chunk's index is its position in the array
         const u32 map_chunk_count = json_arr_get_count(map_chunk_array);
@@ -1706,6 +1749,12 @@ namespace ifb {
             map_json_write(w, "    \"origin\":  [%.9g, %.9g, %.9g],\n", origin.x, origin.y, origin.z);
         }
 
+        // the same goes for the wall height
+        const f32 wall_height = _map_mngr->tbl_map->wall_height[map_index];
+        if (wall_height != MAP_WALL_HEIGHT_DEFAULT) {
+            map_json_write(w, "    \"wall_height\": %.9g,\n", wall_height);
+        }
+
         map_json_write(w, "\n    \"chunks\": [\n");
         for (u32 i_chunk = 0; i_chunk < dims.count_chunks; ++i_chunk) {
             const map_chunk& chunk = map_get_chunk(map_index, i_chunk);
@@ -1851,10 +1900,12 @@ namespace ifb {
         if (did_get_sprite_info) {
             const f32 atlas_width  = (f32)info.atlas_width;
             const f32 atlas_height = (f32)info.atlas_height;
-            u_left   = (f32)(info.pixel_x)                     / atlas_width;
-            u_right  = (f32)(info.pixel_x + info.pixel_width)  / atlas_width;
-            v_top    = (f32)(info.pixel_y)                     / atlas_height;
-            v_bottom = (f32)(info.pixel_y + info.pixel_height) / atlas_height;
+            // tiles sit edge to edge and the atlas is filtered, so the rect stops at the middle of the edge pixels
+            // otherwise they blend with the clear padding around the sprite, which draws a line between the tiles
+            u_left   = ((f32)(info.pixel_x)                     + 0.5f) / atlas_width;
+            v_top    = ((f32)(info.pixel_y)                     + 0.5f) / atlas_height;
+            u_right  = ((f32)(info.pixel_x + info.pixel_width)  - 0.5f) / atlas_width;
+            v_bottom = ((f32)(info.pixel_y + info.pixel_height) - 0.5f) / atlas_height;
         }
         return(did_get_sprite_info);
     }

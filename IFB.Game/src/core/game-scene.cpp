@@ -5,6 +5,7 @@
 #include "ifb.hpp"
 
 #include "game-scene-trigger.cpp"
+#include "game-scene-00-intro.cpp"
 #include "game-scene-dev.cpp"
 #include "game-scene-cliff-town.cpp"
 #include "game-scene-physics.cpp"
@@ -21,6 +22,7 @@ namespace ifb {
         { game_scene_cliff_town_enter, game_scene_cliff_town_update_and_render, game_scene_cliff_town_exit },
         { game_scene_physics_enter,    game_scene_physics_update_and_render,    game_scene_physics_exit    },
         { game_scene_ui_test_enter,    game_scene_ui_test_update_and_render,    game_scene_ui_test_exit    },
+        { game_scene_intro_enter,      game_scene_intro_update_and_render,      game_scene_intro_exit      },
     };
 
     // the engine scene's name
@@ -30,6 +32,7 @@ namespace ifb {
         GAME_SCENE_CLIFF_TOWN_NAME,
         GAME_SCENE_PHYSICS_NAME,
         GAME_SCENE_UI_TEST_NAME,
+        GAME_SCENE_INTRO_NAME,
     };
 
     // the game context's, so the collision procs can request a switch without it
@@ -39,13 +42,14 @@ namespace ifb {
     inline void game_scene_finish_switch (game_context* ctx);
 
     // nothing is running yet, so the first scene enters right away, and fades in from black
+    // with none, the game starts without a scene, and waits for one to be requested
     IFB_GAME void
     game_scene_init(
         game_context*         ctx,
         const game_scene_id_e first) {
 
         assert(ctx);
-        assert(first > game_scene_id_e_none && first < game_scene_id_e_count);
+        assert(first >= game_scene_id_e_none && first < game_scene_id_e_count);
 
         _scene = &ctx->scene;
         _scene->active         = game_scene_id_e_none;
@@ -56,6 +60,8 @@ namespace ifb {
         _scene->h_next         = INVALID_HANDLE;
         _scene->has_arrival    = false;
         _scene->npc_keep_count = 0;
+
+        if (first == game_scene_id_e_none) return;
 
         const bool did_request = game_scene_request(first);
         assert(did_request);
@@ -94,8 +100,11 @@ namespace ifb {
         // in case nothing applied it yet this pass
         game_scene_apply_pending_switch(ctx);
 
-        assert(_scene->active.val > game_scene_id_e_none && _scene->active.val < game_scene_id_e_count);
-        GAME_SCENE_PROCS[_scene->active.val].update_and_render(ctx);
+        // none is active until the first one is requested, the fade still has to run for it
+        assert(_scene->active.val < game_scene_id_e_count);
+        if (_scene->active != game_scene_id_e_none) {
+            GAME_SCENE_PROCS[_scene->active.val].update_and_render(ctx);
+        }
 
         f32 dt_s = eng_system_get_delta_time_s();
         if (dt_s < 0.0f)                   dt_s = 0.0f;
@@ -291,5 +300,73 @@ namespace ifb {
 
         // used up by enter
         _scene->has_arrival = false;
+    }
+    
+    IFB_GAME bool
+    game_scene_place_wall(
+        const hnd_map                h_map,
+        const u32                    row,
+        const u32                    col,
+        const map_wall_orientation_e orientation,
+        const cchar*                 atlas_name_cstr,
+        const cchar*                 sprite_name_cstr) {
+
+        assert(h_map            != INVALID_HANDLE);
+        assert(atlas_name_cstr  != NULL);
+        assert(sprite_name_cstr != NULL);
+        
+        bool did_place = true;
+        did_place &= eng_map_wall_set        (h_map, row, col, orientation, map_color_e_none);
+        did_place &= eng_map_wall_set_sprite (h_map, row, col, orientation, atlas_name_cstr, sprite_name_cstr);
+        return(did_place);
+    }
+    
+    IFB_GAME entity_id
+    game_scene_spawn_quad_entity(
+        const hnd_map h_map,
+        const f32     col,
+        const f32     row,
+        const f32     cols,
+        const f32     height,
+        const cchar*  entity_name_cstr,
+        const cchar*  atlas_name_cstr, 
+        const cchar*  sprite_name_cstr) {
+
+        const f32 tile = config::map_tile_unit_size;
+
+        atype_sprite sprite = {0};
+        sprite.map_coords.h_map = h_map;
+        sprite.map_coords.col_x = col;
+        sprite.map_coords.lvl_y = 0.0f;
+        sprite.map_coords.row_z = row;
+        sprite.color.hex        = 0xFFFFFFFF;
+        sprite.quad.width       = cols   * tile;
+        sprite.quad.height      = height * tile;
+        if (!eng_map_get_pos_from_coords(sprite.map_coords, sprite.position)) return(ENTITY_ID_INVALID);
+
+        // quads are centered on their position, lift by half the height so it sits on the floor
+        sprite.position.y += sprite.quad.height * 0.5f;
+
+        // it would collide as a box around its quad, so it's masked off from everything
+        cmpnt_collider collider;
+        collider.proc               = NULL;
+        collider.mask_category      = 0;
+        collider.mask_collides_with = 0;
+        collider.is_trigger         = false;
+        collider.restitution        = 0.0f;
+
+        const entity_id id = eng_entity_create(entity_name_cstr);
+        if (id == ENTITY_ID_INVALID) return(ENTITY_ID_INVALID);
+
+        bool did_spawn = true;
+        did_spawn &= eng_entity_add_components (id, ARCHETYPE_SPRITE | cmpnt_type_e_collider);
+        did_spawn &= eng_atype_update_sprite   (id, sprite);
+        did_spawn &= eng_entity_set_sprite     (id, atlas_name_cstr, sprite_name_cstr);
+        did_spawn &= eng_cmpnt_update_collider (id, collider);
+        if (!did_spawn) {
+            eng_entity_destroy_by_id(id);
+            return(ENTITY_ID_INVALID);
+        }
+        return(id);
     }
 };

@@ -50,7 +50,7 @@ for (u32 col = 0; col < 10; ++col) {
 eng_map_render(h_map);
 ```
 
-Maps can also be described in a JSON file and loaded from the asset database with `eng_map_load("DEV-MAP")`, which is how the dev scene gets its map (`IFB.Game/src/game-scene-dev.cpp`). See [Map Format](map-format.md).
+Maps can also be described in a JSON file and loaded from the asset database with `eng_map_load("DEV-MAP")`, which is how the dev scene gets its map (`IFB.Game/src/tests/game-scene-dev.cpp`). See [Map Format](map-format.md).
 
 ### Map Size
 
@@ -111,8 +111,17 @@ Because walls sit on edges, there's one more line of them than tiles: `row` can 
 | `eng_map_wall_set_sprite` | Give a wall a sprite |
 | `eng_map_wall_clear` | Remove a wall |
 | `eng_map_wall_is_placed` | Check if a wall is placed |
+| `eng_map_set_wall_height` | How tall every wall on the map is, in tiles |
+| `eng_map_get_wall_height` | The map's wall height |
 
 A wall only exists if it's placed (`map_wall_flag_e_placed`).
+
+### Wall Height
+
+Every wall on a map is the same height, `1` tile by default. `eng_map_set_wall_height(h_map, height_tiles)` changes it for the whole map, including walls that are already placed. It takes any height over `0` up to `MAP_WALL_HEIGHT_MAX` (16), and returns `false` for anything else. Rooms look right around `2`, twice as tall as Connor.
+
+- **A wall is one quad at any height**, so its sprite is stretched over the whole thing. Make the sprite as tall as the wall to keep its pixels square: a 2 tile wall takes a 64 × 128 sprite, with 64 pixel tiles.
+- **It's only how tall walls are drawn.** [Movement constraints](#movement-constraints) work on the x/z plane, so a wall blocks the same at any height.
 
 ## Colors
 
@@ -132,6 +141,8 @@ Non-navigable tiles are solid squares. Walls are slabs `MAP_WALL_HALF_THICKNESS`
 ## Rendering
 
 `eng_map_render` sets the map the renderer draws. The map is packed into a buffer of `map_tile` values (`map_render_buffer`), floor tiles first and walls after. The tile shaders (`assets/shaders/tile-vert.glsl`, `tile-frag.glsl`) build a quad for each tile and stand walls up on their edges. Textured tiles sample the chunk's sprite atlas, and the rest use the color table.
+
+The atlas is filtered, so a tile's texture rectangle stops at the middle of the sprite's edge pixels (`map_get_sprite_rect`). Going all the way to the edge would blend in the clear padding around the sprite and draw a line between the tiles.
 
 ## Map Builder
 
@@ -198,6 +209,7 @@ With the **Wall** tool, the tile edge closest to the mouse is drawn as a wall st
 - **Drag** from an edge to place a straight run of walls. The run stays on the first edge's line, so it's always straight: a row edge runs along columns, and a column edge runs along rows. While you drag, the run is green, and edges that aren't on a chunk are gray. The walls go on when you let go.
 - **Ctrl** + drag, or **Erase** in the panel, erases walls instead, and the run is red.
 - Walls are the panel's **Wall color**. When the brush has a sprite, they get that sprite too, and **No sprite** gives solid color walls. A wall's sprite comes from its chunk's atlas, so a sprite from another atlas doesn't go on, and the builder says how many didn't.
+- **Wall height** is the whole map's [wall height](#wall-height), so it changes the walls that are already placed too.
 
 | Function | Description |
 | --- | --- |

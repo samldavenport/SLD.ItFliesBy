@@ -85,10 +85,16 @@ namespace ifb {
                 ImGui::EndTable();
             }
 
-            gui_game_player_rig_jig          (game_ctx);
-            gui_game_player_rig_jig_navigate (game_ctx);
-            gui_game_player_rig_jig_zoomies  (game_ctx);
-            gui_game_player_rig_jig_somersault (game_ctx);
+            if (player_rig->has_jig) {
+                gui_game_player_rig_jig            (game_ctx);
+                gui_game_player_rig_jig_navigate   (game_ctx);
+                gui_game_player_rig_jig_zoomies    (game_ctx);
+                gui_game_player_rig_jig_somersault (game_ctx);
+            }
+            else {
+                ImGui::SeparatorText   ("Jig");
+                ImGui::TextUnformatted ("The active scene's player rig doesn't have Jig");
+            }
         }
         ImGui::End();
     }
