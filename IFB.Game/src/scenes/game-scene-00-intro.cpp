@@ -16,14 +16,45 @@ namespace ifb {
     static constexpr u32 GAME_SCENE_INTRO_ROOM_COLS   = 5;
     static constexpr f32 GAME_SCENE_INTRO_WALL_HEIGHT = 2.0f;
 
-    // the door is on the left wall, and the window is over the bed, across 2 tiles of the back wall
+    // the door is on the left wall
     static constexpr u32 GAME_SCENE_INTRO_DOOR_ROW    = 2;
-    static constexpr u32 GAME_SCENE_INTRO_WINDOW_COL  = 3;
 
     // the room and everything in it has its own atlas, it's only loaded while the scene is active
     // connor and jig are drawn from CORE-SPRITES
     // the art is a placeholder, so its names end in AI-TMP
     static const cchar* GAME_SCENE_INTRO_ATLAS = "INTRO-SPRITES";
+
+    // the room's sprites, laid out like the room from above, the back wall is at the top and the camera is at the bottom
+    // the floor is one picture cut into tiles, since the rug and the planks run across them
+    static const cchar* GAME_SCENE_INTRO_FLOOR_SPRITES[GAME_SCENE_INTRO_ROOM_ROWS][GAME_SCENE_INTRO_ROOM_COLS] = {
+        { "INTRO-FLOOR-0-0-AI-TMP", "INTRO-FLOOR-0-1-AI-TMP", "INTRO-FLOOR-0-2-AI-TMP", "INTRO-FLOOR-0-3-AI-TMP", "INTRO-FLOOR-0-4-AI-TMP" },
+        { "INTRO-FLOOR-1-0-AI-TMP", "INTRO-FLOOR-1-1-AI-TMP", "INTRO-FLOOR-1-2-AI-TMP", "INTRO-FLOOR-1-3-AI-TMP", "INTRO-FLOOR-1-4-AI-TMP" },
+        { "INTRO-FLOOR-2-0-AI-TMP", "INTRO-FLOOR-2-1-AI-TMP", "INTRO-FLOOR-2-2-AI-TMP", "INTRO-FLOOR-2-3-AI-TMP", "INTRO-FLOOR-2-4-AI-TMP" },
+        { "INTRO-FLOOR-3-0-AI-TMP", "INTRO-FLOOR-3-1-AI-TMP", "INTRO-FLOOR-3-2-AI-TMP", "INTRO-FLOOR-3-3-AI-TMP", "INTRO-FLOOR-3-4-AI-TMP" }
+    };
+
+    // left to right, the window is over the bed, across 2 tiles
+    static const cchar* GAME_SCENE_INTRO_WALL_BACK_SPRITES[GAME_SCENE_INTRO_ROOM_COLS] = {
+        "INTRO-WALL-BACK-AI-TMP",
+        "INTRO-WALL-BACK-AI-TMP",
+        "INTRO-WALL-BACK-AI-TMP",
+        "INTRO-WALL-WINDOW-LEFT-AI-TMP",
+        "INTRO-WALL-WINDOW-RIGHT-AI-TMP"
+    };
+
+    // back to front, the door is on GAME_SCENE_INTRO_DOOR_ROW
+    static const cchar* GAME_SCENE_INTRO_WALL_LEFT_SPRITES[GAME_SCENE_INTRO_ROOM_ROWS] = {
+        "INTRO-WALL-LEFT-AI-TMP",
+        "INTRO-WALL-LEFT-AI-TMP",
+        "INTRO-WALL-DOOR-AI-TMP",
+        "INTRO-WALL-LEFT-AI-TMP"
+    };
+    static const cchar* GAME_SCENE_INTRO_WALL_RIGHT_SPRITES[GAME_SCENE_INTRO_ROOM_ROWS] = {
+        "INTRO-WALL-RIGHT-AI-TMP",
+        "INTRO-WALL-RIGHT-AI-TMP",
+        "INTRO-WALL-RIGHT-AI-TMP",
+        "INTRO-WALL-RIGHT-AI-TMP"
+    };
 
     // the art is drawn at this many pixels to a tile
     static constexpr f32 GAME_SCENE_INTRO_TILE_PX = 64.0f;
@@ -475,34 +506,47 @@ namespace ifb {
         assert(chunk_index != INVALID_INDEX);
         (void)chunk_index;
 
-        // the floor is one picture cut into tiles, since the rug and the planks run across them
         bool did_build = eng_map_set_wall_height(h_map, GAME_SCENE_INTRO_WALL_HEIGHT);
-        for (u32 row = 0; row < rows; ++row) {
-            for (u32 col = 0; col < cols; ++col) {
-                cchar sprite[IFB_CONFIG_ASSET_NAME_SIZE];
-                (void)snprintf(sprite, sizeof(sprite), "INTRO-FLOOR-%u-%u-AI-TMP", row, col);
-                did_build &= eng_map_set_tile_sprite(h_map, row, col, GAME_SCENE_INTRO_ATLAS, sprite);
-            }
-        }
 
-        for (u32 col = 0; col < cols; ++col) {
-            const cchar* sprite = "INTRO-WALL-BACK-AI-TMP";
-            if (col == GAME_SCENE_INTRO_WINDOW_COL)     sprite = "INTRO-WALL-WINDOW-LEFT-AI-TMP";
-            if (col == GAME_SCENE_INTRO_WINDOW_COL + 1) sprite = "INTRO-WALL-WINDOW-RIGHT-AI-TMP";
-            did_build &= game_scene_place_wall(
-                h_map, 
-                0, 
-                col, 
-                map_wall_orientation_e_row,
-                GAME_SCENE_INTRO_ATLAS,
-                sprite
-            );
-        }
-        for (u32 row = 0; row < rows; ++row) {
-            const cchar* sprite_left = (row == GAME_SCENE_INTRO_DOOR_ROW) ? "INTRO-WALL-DOOR-AI-TMP" : "INTRO-WALL-LEFT-AI-TMP";
-            did_build &= game_scene_place_wall(h_map, row, 0,    map_wall_orientation_e_column, GAME_SCENE_INTRO_ATLAS, sprite_left);
-            did_build &= game_scene_place_wall(h_map, row, cols, map_wall_orientation_e_column, GAME_SCENE_INTRO_ATLAS, "INTRO-WALL-RIGHT-AI-TMP");
-        }
+        // floor grid
+        did_build &= game_scene_place_floor_grid(
+            h_map,
+            rows,
+            cols,
+            GAME_SCENE_INTRO_ATLAS,
+            &GAME_SCENE_INTRO_FLOOR_SPRITES[0][0]
+        );
+
+        // back wall
+        did_build &= game_scene_place_wall_span_row(
+            h_map,
+            0,
+            0,
+            cols,
+            GAME_SCENE_INTRO_ATLAS,
+            &GAME_SCENE_INTRO_WALL_BACK_SPRITES[0]
+        );
+
+        // left wall
+        did_build &= game_scene_place_wall_span_col(
+            h_map,
+            0,
+            rows,
+            0,
+            GAME_SCENE_INTRO_ATLAS,
+            &GAME_SCENE_INTRO_WALL_LEFT_SPRITES[0]
+        );
+
+        // right wall
+        did_build &= game_scene_place_wall_span_col(
+            h_map,
+            0,
+            rows,
+            cols,
+            GAME_SCENE_INTRO_ATLAS,
+            &GAME_SCENE_INTRO_WALL_RIGHT_SPRITES[0]
+        );
+
         assert(did_build);
         (void)did_build;
     }

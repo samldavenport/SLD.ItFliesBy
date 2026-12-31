@@ -555,6 +555,37 @@ namespace ifb {
         const cchar*  sprite_name_cstr
     );
 
+    // the sprite names go row by row, count_rows * count_cols of them
+    // for a [rows][cols] table, pass &table[0][0]
+    IFB_GAME bool
+    game_scene_place_floor_grid(
+        const hnd_map h_map,
+        const u32     count_rows,
+        const u32     count_cols,
+        const cchar*  atlas_name_cstr,
+        const cchar** sprite_name_cstr_array
+    );
+
+    IFB_GAME bool
+    game_scene_place_wall_span_row(
+        const hnd_map h_map,
+        const u32     row,
+        const u32     col_start,
+        const u32     col_count,
+        const cchar*  atlas_name_cstr,
+        const cchar** sprite_name_cstr_array
+    );
+
+    IFB_GAME bool
+    game_scene_place_wall_span_col(
+        const hnd_map h_map,
+        const u32     row_start,
+        const u32     row_count,
+        const u32     col,
+        const cchar*  atlas_name_cstr,
+        const cchar** sprite_name_cstr_array
+    );
+    
     // scene triggers
     IFB_GAME void          game_scene_trigger_reset     (void);
     IFB_GAME entity_id     game_scene_trigger_spawn     (const game_scene_trigger_def& def);
