@@ -189,6 +189,7 @@ namespace ifb {
     static constexpr const cchar* GAME_SCENE_PHYSICS_NAME    = "PHYSICS";
     static constexpr const cchar* GAME_SCENE_UI_TEST_NAME    = "UI-TEST";
     static constexpr const cchar* GAME_SCENE_INTRO_NAME      = "INTRO";
+    static constexpr const cchar* GAME_SCENE_EMPTY_NAME      = "EMPTY";
 
     struct game_npc_mngr;
 
@@ -338,7 +339,8 @@ namespace ifb {
         game_scene_id_e_physics    = 3, // the physics stress test, from game > testing > physics
         game_scene_id_e_ui_test    = 4, // every in-game ui control, from game > testing > ui
         game_scene_id_e_intro      = 5, // the start of the game
-        game_scene_id_e_count      = 6
+        game_scene_id_e_empty      = 6, // where the intro's door goes, until there's a next scene
+        game_scene_id_e_count      = 7
     };
 
     // a switch fades the screen to black, switches while it's black, then fades the new scene in
@@ -595,6 +597,11 @@ namespace ifb {
     IFB_GAME void          game_scene_intro_update_and_render (game_context* ctx);
     IFB_GAME void          game_scene_intro_exit              (game_context* ctx);
 
+    // the empty scene: nothing, it stands in for a scene that doesn't exist yet
+    IFB_GAME void          game_scene_empty_enter             (game_context* ctx, const hnd_scene h_scene);
+    IFB_GAME void          game_scene_empty_update_and_render (game_context* ctx);
+    IFB_GAME void          game_scene_empty_exit              (game_context* ctx);
+
     // the dev scene: the dev map, the player rig, the boxes, and rose
     IFB_GAME void          game_scene_dev_enter              (game_context* ctx, const hnd_scene h_scene);
     IFB_GAME void          game_scene_dev_update_and_render  (game_context* ctx);
@@ -620,6 +627,8 @@ namespace ifb {
     IFB_GAME bool          game_player_rig_place             (game_player_rig* player_rig, const hnd_map h_map, const u32 chunk_index, const u32 chunk_x, const u32 chunk_y);
     IFB_GAME void          game_player_rig_update_and_render (game_player_rig* player_rig);
     IFB_GAME void          game_player_rig_update_camera     (game_player_rig* player_rig, vec3& camera_focus);
+    IFB_GAME void          game_player_rig_input_lock        (game_player_rig* player_rig);
+    IFB_GAME void          game_player_rig_input_unlock      (game_player_rig* player_rig);
 
     IFB_GAME void          game_connor_init              (game_connor* connor);
     IFB_GAME bool          game_connor_spawn             (game_connor* connor, const cmpnt_map_coords& map_coords);

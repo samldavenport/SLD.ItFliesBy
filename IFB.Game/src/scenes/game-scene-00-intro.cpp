@@ -66,6 +66,10 @@ namespace ifb {
 
     static constexpr f32 GAME_SCENE_PHASE_START_TIME_S = 3.0f;
 
+    // where the door goes once jig is following connor
+    // TODO: there isn't a next scene yet
+    static constexpr game_scene_id_e GAME_SCENE_INTRO_NEXT_SCENE = game_scene_id_e_empty;
+
     // the door swings into the room, on its own quad in front of the doorway
     // the frames are drawn in perspective for this spot, in tiles, so they don't line up anywhere else
     static constexpr f32 GAME_SCENE_INTRO_DOOR_QUAD_COL    = 0.5f;
@@ -115,7 +119,7 @@ namespace ifb {
         game_scene_intro_phase_e_box_bounces         = 9,
         game_scene_intro_phase_e_jig_enters          = 10,
         game_scene_intro_phase_e_jig_zoomies         = 11,
-        game_scene_intro_phase_e_jig_talks           = 12
+        game_scene_intro_phase_e_jig_dialog          = 12
     };
 
     static const game_block_entity_def GAME_SCENE_INTRO_BLOCKS[game_scene_intro_block_e_count] = {
@@ -176,6 +180,13 @@ namespace ifb {
 
     // the music stops when connor is done with the letter, and it's quiet this long before the box moves
     static constexpr f32 GAME_SCENE_INTRO_BOUNCE_PAUSE_S = 1.0f;
+
+    // the box startles connor when it starts to move, and he jumps back from it
+    // he lands clear of the lid, which reaches column 1.78 when it bursts open, he's drawn 0.32 to each side
+    static constexpr f32 GAME_SCENE_INTRO_HOP_DELAY_S = 0.1f;  // how long he takes to notice
+    static constexpr f32 GAME_SCENE_INTRO_HOP_S       = 0.3f;
+    static constexpr f32 GAME_SCENE_INTRO_HOP_HEIGHT  = 0.3f;  // in tiles
+    static constexpr f32 GAME_SCENE_INTRO_HOP_COL     = 1.35f; // where he lands
 
 
     // what the box looks like when it's still
@@ -297,7 +308,12 @@ namespace ifb {
         game_scene_intro_box       box;
         u32                        box_move;      // only used in box_bounces, the move it's on, or the count before the first
         f32                        box_timer_s;   // the time spent in the move
+        f32                        hop_timer_s;   // only used in box_bounces, the time since the box started to move
+        cmpnt_position             hop_pos_start; // where connor jumped from
+        cmpnt_position             hop_pos_end;
         u32                        zoomies_accum; // only used in jig_zoomies, how many passes have had their sound
+        bool                       opened_dialog; // only used in jig_dialog, his line only opens once
+        bool                       is_leaving;    // only used in free_play, connor is on his way out the door
         game_scene_intro_burst     bursts[game_scene_intro_burst_e_count];
         game_block_entity          blocks[game_scene_intro_block_e_count];
     };
@@ -313,6 +329,7 @@ namespace ifb {
     inline bool              game_scene_intro_walk_connor           (const game_scene_intro* intro, const f32 col, const f32 row, const f32 tiles_per_s);
     inline bool              game_scene_intro_door_spawn            (game_scene_intro_door* door, const hnd_map h_map);
     inline void              game_scene_intro_door_update           (game_scene_intro_door* door, const hnd_map h_map, const f32 dt_s);
+    inline bool              game_scene_intro_did_use_door          (game_context* ctx);
     inline void              game_scene_intro_open_dialog           (const cchar* text, const u32 text_size);
     inline void              game_scene_intro_phase_execute         (game_context* ctx);
     inline void              game_scene_intro_phase_0_free_play     (game_context* ctx);
@@ -327,6 +344,9 @@ namespace ifb {
     inline void              game_scene_intro_phase_9_box_bounces   (game_context* ctx);
     inline void              game_scene_intro_phase_10_jig_enters   (game_context* ctx);
     inline void              game_scene_intro_phase_11_jig_zoomies  (game_context* ctx);
+    inline void              game_scene_intro_phase_12_jig_dialog   (game_context* ctx);
+    inline void              game_scene_intro_connor_hop_start      (game_scene_intro* intro);
+    inline void              game_scene_intro_connor_hop_update     (game_scene_intro* intro);
     inline void              game_scene_intro_box_start_move        (game_scene_intro* intro, const u32 move);
     inline void              game_scene_intro_box_set_sprite        (game_scene_intro_box* box, const cchar* sprite);
     inline bool              game_scene_intro_burst_create          (game_scene_intro* intro);
@@ -354,7 +374,10 @@ namespace ifb {
         intro->carry_timer_s = 0.0f;
         intro->box_move      = GAME_SCENE_INTRO_BOX_MOVE_COUNT;
         intro->box_timer_s   = 0.0f;
+        intro->hop_timer_s   = 0.0f;
         intro->zoomies_accum = 0;
+        intro->opened_dialog = false;
+        intro->is_leaving    = false;
         ctx->player_rig = &intro->rig;
         ctx->map        = &intro->map;
 
@@ -629,6 +652,7 @@ namespace ifb {
             case (game_scene_intro_phase_e_box_bounces):         game_scene_intro_phase_9_box_bounces   (ctx); break;
             case (game_scene_intro_phase_e_jig_enters):          game_scene_intro_phase_10_jig_enters   (ctx); break;
             case (game_scene_intro_phase_e_jig_zoomies):         game_scene_intro_phase_11_jig_zoomies  (ctx); break;
+            case (game_scene_intro_phase_e_jig_dialog):          game_scene_intro_phase_12_jig_dialog   (ctx); break;
             default:                                             game_scene_intro_phase_0_free_play     (ctx); break;
         }
     }
@@ -637,7 +661,31 @@ namespace ifb {
     game_scene_intro_phase_0_free_play(
         game_context* ctx) {
 
-        //TODO(SLD): connor and jig should play as normal
+        game_scene_intro* intro = game_scene_intro_get_memory(ctx);
+
+        // the door is the way to the next scene
+        // connor steps into the doorway on his own, and the scene changes once the door has swung open in front of him
+        if (intro->is_leaving) {
+            if (game_scene_intro_walk_connor(intro, GAME_SCENE_INTRO_ENTER_COL, GAME_SCENE_INTRO_ENTER_ROW, GAME_SCENE_INTRO_WALK_SPEED)) {
+                intro->door.is_open = true;
+            }
+            if (intro->door.frame == GAME_SCENE_INTRO_DOOR_FRAME_OPEN && !game_scene_is_switching()) {
+                (void)game_scene_request(GAME_SCENE_INTRO_NEXT_SCENE);
+            }
+            return;
+        }
+        if (game_scene_intro_did_use_door(ctx)) {
+            intro->is_leaving           = true;
+            intro->rig.is_scene_locked  = true;
+            intro->rig.connor.direction = game_character_direction_e_left;
+            return;
+        }
+
+        auto rig = ctx->player_rig; 
+        rig->is_input_locked = false;
+        rig->is_scene_locked = false;
+
+        game_jig_set_following(&rig->jig, true);
     }
     
     inline void
@@ -780,23 +828,9 @@ namespace ifb {
         game_scene_intro* intro = game_scene_intro_get_memory(ctx);
 
         // the player walks connor to the door, and answers it with the action button
-        // a press with the keys locked, like while the game is paused, doesn't count
-        const bool is_pressed = (ctx->is_action_pressed && !intro->rig.is_input_locked);
-        if (!is_pressed) return;
-
-        cmpnt_map_coords coords;
-        const bool did_get_coords = eng_map_get_entity_coords(intro->map.eng_hnd, intro->rig.connor.id, coords);
-        if (!did_get_coords) return;
-
-        const f32  door_row = (f32)GAME_SCENE_INTRO_DOOR_ROW + 0.5f;
-        const bool is_close = (
-            coords.col_x <= GAME_SCENE_INTRO_ANSWER_COLS &&
-            fabsf(coords.row_z - door_row) <= GAME_SCENE_INTRO_ANSWER_ROWS
-        );
-        if (!is_close) return;
+        if (!game_scene_intro_did_use_door(ctx)) return;
 
         // connor does the rest on his own
-        ctx->is_action_pressed     = false;
         intro->rig.is_scene_locked = true;
         intro->phase               = game_scene_intro_phase_e_connor_carries_box;
         intro->phase_timer_s       = 0.0f;
@@ -908,9 +942,11 @@ namespace ifb {
         // it's quiet for a moment first
         if (intro->box_move == GAME_SCENE_INTRO_BOX_MOVE_COUNT) {
             if (intro->phase_timer_s < GAME_SCENE_INTRO_BOUNCE_PAUSE_S) return;
-            game_scene_intro_box_start_move(intro, 0);
+            game_scene_intro_box_start_move   (intro, 0);
+            game_scene_intro_connor_hop_start (intro);
             return;
         }
+        game_scene_intro_connor_hop_update(intro);
 
         // the frame for the time, the box is still once they're over
         const game_scene_intro_box_move& move = GAME_SCENE_INTRO_BOX_MOVES[intro->box_move];
@@ -984,8 +1020,10 @@ namespace ifb {
 
         // he's back over the box
         if (!game_jig_is_executing_maneuver(jig)) {
-            intro->phase         = game_scene_intro_phase_e_jig_talks;
+            intro->phase         = game_scene_intro_phase_e_jig_dialog;
             intro->phase_timer_s = 0.0f;
+            game_audio_set_music  (ctx, "JIG-THEME-AI-TMP");
+            game_audio_play_music (ctx);
             return;
         }
 
@@ -999,6 +1037,79 @@ namespace ifb {
             const cchar* sound_name_cstr = GAME_SCENE_INTRO_ZOOM_SOUNDS[sound_index]; 
             game_scene_intro_play_sound(sound_name_cstr);
         }
+    }
+
+    inline void
+    game_scene_intro_phase_12_jig_dialog(
+        game_context* ctx) {
+
+        static const cchar   text_0_cstr[] = "JIG: WOOHOO!!! Let's go!!!";
+        static const u32     text_0_length = sizeof(text_0_cstr); 
+        
+        game_scene_intro* intro = game_scene_intro_get_memory(ctx);
+   
+
+        if (!intro->opened_dialog) {
+            game_scene_intro_open_dialog(text_0_cstr, text_0_length);
+            intro->opened_dialog = true;
+            return;
+        }
+
+        const bool is_finished = intro->opened_dialog && !game_dialog_is_open();
+        if (is_finished) {
+            intro->phase = game_scene_intro_phase_e_free_play;
+        }
+    } 
+
+    // he keeps facing the box
+    inline void
+    game_scene_intro_connor_hop_start(
+        game_scene_intro* intro) {
+
+        const entity_id id = intro->rig.connor.id;
+
+        cmpnt_map_coords coords;
+        bool did_start = true;
+        did_start &= eng_map_get_entity_coords (intro->map.eng_hnd, id, coords);
+        did_start &= eng_cmpnt_lookup_position (id, intro->hop_pos_start);
+        coords.col_x = GAME_SCENE_INTRO_HOP_COL;
+        did_start &= eng_map_get_pos_from_coords (coords, intro->hop_pos_end);
+        assert(did_start);
+        (void)did_start;
+
+        // only sideways, he lands on the floor he jumped from
+        intro->hop_pos_end.y = intro->hop_pos_start.y;
+        intro->hop_pos_end.z = intro->hop_pos_start.z;
+        intro->hop_timer_s   = 0.0f;
+    }
+
+    // connor doesn't have gravity, so he's put on the arc instead of pushed, and left alone once he lands
+    inline void
+    game_scene_intro_connor_hop_update(
+        game_scene_intro* intro) {
+
+        const f32 time_end_s = GAME_SCENE_INTRO_HOP_DELAY_S + GAME_SCENE_INTRO_HOP_S;
+        if (intro->hop_timer_s >= time_end_s) return;
+
+        intro->hop_timer_s += intro->dt_s;
+        if (intro->hop_timer_s < GAME_SCENE_INTRO_HOP_DELAY_S) return;
+
+        f32 progress = (intro->hop_timer_s - GAME_SCENE_INTRO_HOP_DELAY_S) / GAME_SCENE_INTRO_HOP_S;
+        if (progress > 1.0f) progress = 1.0f;
+        const f32 height = 4.0f * progress * (1.0f - progress) * GAME_SCENE_INTRO_HOP_HEIGHT;
+
+        cmpnt_position pos = intro->hop_pos_start;
+        pos.x += (intro->hop_pos_end.x - intro->hop_pos_start.x) * progress;
+        pos.y += height * config::map_tile_unit_size;
+
+        // no velocity, so he doesn't drift, and his legs don't walk
+        const cmpnt_velocity vel_zero = {0};
+        const entity_id      id       = intro->rig.connor.id;
+        bool did_move = true;
+        did_move &= eng_cmpnt_update_position (id, pos);
+        did_move &= eng_cmpnt_update_velocity (id, vel_zero);
+        assert(did_move);
+        (void)did_move;
     }
 
     inline void
@@ -1204,6 +1315,32 @@ namespace ifb {
         }
         assert(did_place);
         (void)did_place;
+    }
+
+    // true if the player pressed the action button close to the door, the press is used up
+    // a press with the keys locked, like while the game is paused, doesn't count
+    inline bool
+    game_scene_intro_did_use_door(
+        game_context* ctx) {
+
+        game_scene_intro* intro = game_scene_intro_get_memory(ctx);
+
+        const bool is_pressed = (ctx->is_action_pressed && !intro->rig.is_input_locked);
+        if (!is_pressed) return(false);
+
+        cmpnt_map_coords coords;
+        const bool did_get_coords = eng_map_get_entity_coords(intro->map.eng_hnd, intro->rig.connor.id, coords);
+        if (!did_get_coords) return(false);
+
+        const f32  door_row = (f32)GAME_SCENE_INTRO_DOOR_ROW + 0.5f;
+        const bool is_close = (
+            coords.col_x <= GAME_SCENE_INTRO_ANSWER_COLS &&
+            fabsf(coords.row_z - door_row) <= GAME_SCENE_INTRO_ANSWER_ROWS
+        );
+        if (!is_close) return(false);
+
+        ctx->is_action_pressed = false;
+        return(true);
     }
 
     // text_size is the size of the array, with the null terminator
