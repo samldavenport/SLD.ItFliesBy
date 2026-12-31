@@ -24,13 +24,24 @@ namespace ifb {
     static constexpr u32 GAME_SCENE_CLIFF_TOWN_DEV_ARRIVAL_X     = 5;
     static constexpr u32 GAME_SCENE_CLIFF_TOWN_DEV_ARRIVAL_Y     = 1;
 
-    // the cliff town scene's state, in its scene memory, NULL while it isn't the active scene
+    // the cliff town scene's state, in ctx->scene.memory while it's the active scene
     struct game_scene_cliff_town {
         hnd_scene       h_scene;
         game_player_rig rig;
         game_map        map;
         entity_id       trigger_dev;
-    } static * _scene_cliff_town;
+    };
+
+    inline game_scene_cliff_town*
+    game_scene_cliff_town_get_memory(
+        game_context* ctx) {
+
+        assert(ctx);
+        assert(ctx->scene.memory);
+
+        auto town = (game_scene_cliff_town*)ctx->scene.memory;
+        return(town);
+    }
 
     // the map and its parallax, the player rig, and the trigger back to the dev map
     // the scene is bound, so everything created here belongs to it, the map too
@@ -41,15 +52,14 @@ namespace ifb {
 
         assert(ctx);
         assert(h_scene != INVALID_HANDLE);
-        assert(_scene_cliff_town == NULL);
 
-        auto town = (game_scene_cliff_town*)eng_scene_alloc(h_scene, sizeof(game_scene_cliff_town));
+        ctx->scene.memory = eng_scene_alloc(h_scene, sizeof(game_scene_cliff_town));
+        auto town = (game_scene_cliff_town*)ctx->scene.memory;
         assert(town != NULL);
 
-        _scene_cliff_town = town;
-        town->h_scene     = h_scene;
-        ctx->player_rig   = &town->rig;
-        ctx->map          = &town->map;
+        town->h_scene   = h_scene;
+        ctx->player_rig = &town->rig;
+        ctx->map        = &town->map;
 
         auto rig = &town->rig;
         auto map = &town->map;
@@ -117,16 +127,13 @@ namespace ifb {
     game_scene_cliff_town_update_and_render(
         game_context* ctx) {
 
-        assert(ctx);
-        assert(_scene_cliff_town);
+        auto town = game_scene_cliff_town_get_memory(ctx);
 
-        const hnd_scene h_scene = _scene_cliff_town->h_scene;
+        const hnd_scene h_scene = town->h_scene;
         if (!eng_scene_is_updating(h_scene) &&
             !eng_scene_is_rendering(h_scene)) {
             return;
         }
-
-        auto town = _scene_cliff_town;
 
         // the game context updates the player rig, for whichever scene is active
         // updating it here too would push connor twice a frame
@@ -142,6 +149,5 @@ namespace ifb {
         game_context* ctx) {
 
         assert(ctx);
-        _scene_cliff_town = NULL;
     }
 };

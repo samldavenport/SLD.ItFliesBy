@@ -19,23 +19,35 @@ namespace ifb {
         entity_id trigger_cliff_town;
     };
 
-    // the dev scene's state, in its scene memory, NULL while it isn't the active scene
+    // the dev scene's state, in ctx->scene.memory while it's the active scene
     struct game_scene_dev {
         hnd_scene               h_scene;
         game_player_rig         rig;
         game_map                map;
         game_scene_dev_entities entities;
-    } static * _scene_dev;
+    };
+
+    inline game_scene_dev*
+    game_scene_dev_get_memory(
+        game_context* ctx) {
+
+        assert(ctx);
+        assert(ctx->scene.memory);
+
+        auto dev = (game_scene_dev*)ctx->scene.memory;
+        return(dev);
+    }
 
     IFB_GAME void
     game_scene_dev_box_proc(
         const phys_cllsn_contact& contact) {
 
+        // the engine calls this, so there's no ctx passed in
         assert(_game_ctx);
-        assert(_scene_dev);
 
-        auto player_rig = &_scene_dev->rig;
-        auto entities   = &_scene_dev->entities;
+        auto dev        = game_scene_dev_get_memory(_game_ctx);
+        auto player_rig = &dev->rig;
+        auto entities   = &dev->entities;
 
         if (contact.other != player_rig->connor.id)  return;
         if (contact.phase == phys_cllsn_phase_e_end) return;
@@ -66,9 +78,9 @@ namespace ifb {
         const phys_cllsn_contact& contact) {
 
         assert(_game_ctx);
-        assert(_scene_dev);
 
-        auto player_rig = &_scene_dev->rig;
+        auto dev        = game_scene_dev_get_memory(_game_ctx);
+        auto player_rig = &dev->rig;
 
         // only connor matters, she can bump into the boxes too
         if (contact.other != player_rig->connor.id) return;
@@ -116,12 +128,11 @@ namespace ifb {
 
         assert(ctx);
         assert(h_scene != INVALID_HANDLE);
-        assert(_scene_dev == NULL);
 
-        auto dev = (game_scene_dev*)eng_scene_alloc(h_scene, sizeof(game_scene_dev));
+        ctx->scene.memory = eng_scene_alloc(h_scene, sizeof(game_scene_dev));
+        auto dev = (game_scene_dev*)ctx->scene.memory;
         assert(dev != NULL);
 
-        _scene_dev      = dev;
         dev->h_scene    = h_scene;
         ctx->player_rig = &dev->rig;
         ctx->map        = &dev->map;
@@ -245,16 +256,13 @@ namespace ifb {
     game_scene_dev_update_and_render(
         game_context* ctx) {
 
-        assert(ctx);
-        assert(_scene_dev);
+        auto dev = game_scene_dev_get_memory(ctx);
 
-        const hnd_scene h_scene = _scene_dev->h_scene;
+        const hnd_scene h_scene = dev->h_scene;
         if (!eng_scene_is_updating(h_scene) &&
             !eng_scene_is_rendering(h_scene)) {
             return;
         }
-
-        auto dev = _scene_dev;
 
         const bool did_render = eng_map_render(dev->map.eng_hnd);
         game_npc_mngr_update_and_render       ();
@@ -271,8 +279,7 @@ namespace ifb {
         game_context* ctx) {
 
         assert(ctx);
-        _scene_dev = NULL;
-    
-        game_audio_fade_out_music(_game_ctx);
+
+        game_audio_fade_out_music(ctx);
     }
 };

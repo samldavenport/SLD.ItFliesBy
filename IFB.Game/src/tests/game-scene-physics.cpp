@@ -56,7 +56,7 @@ namespace ifb {
     // STATE
     //--------------------------------------------------------------------
 
-    // the physics test scene's state, in its scene memory, NULL while it isn't the active scene
+    // the physics test scene's state, in ctx->scene.memory while it's the active scene
     // the applied values are what the quads have now, the settings are what the gui wants
     struct game_scene_physics {
         hnd_scene      h_scene;
@@ -71,9 +71,14 @@ namespace ifb {
         bool           is_energy_start_pending; // the next readout's energy becomes the start
         cmpnt_position interior_min;            // the floor between the walls, in world space
         cmpnt_position interior_max;
-        vec3           camera_origin_prev;      // the camera before the scene entered, it's put back on exit
-        vec3           camera_target_prev;
-    } static * _scene_physics;
+    };
+
+    // the scene's memory is gone by the time it exits, so what exit needs can't be in it
+    // the camera before the scene entered, it's put back on exit
+    static vec3 _scene_physics_camera_origin_prev;
+    static vec3 _scene_physics_camera_target_prev;
+
+    inline game_scene_physics* game_scene_physics_get_memory (game_context* ctx);
 
     inline bool game_scene_physics_spawn_walls     (game_scene_physics* phys);
     inline void game_scene_physics_spawn_quads     (game_scene_physics* phys);
@@ -95,13 +100,12 @@ namespace ifb {
 
         assert(ctx);
         assert(h_scene != INVALID_HANDLE);
-        assert(_scene_physics == NULL);
 
-        auto phys = (game_scene_physics*)eng_scene_alloc(h_scene, sizeof(game_scene_physics));
+        ctx->scene.memory = eng_scene_alloc(h_scene, sizeof(game_scene_physics));
+        auto phys = (game_scene_physics*)ctx->scene.memory;
         assert(phys != NULL);
         memset(phys, 0, sizeof(game_scene_physics));
 
-        _scene_physics = phys;
         phys->h_scene  = h_scene;
         ctx->map       = &phys->map;
         ctx->phys_test = &phys->test;
@@ -158,8 +162,8 @@ namespace ifb {
         game_scene_physics_spawn_quads(phys);
 
         // the camera is put back the way the last scene left it when this one exits
-        phys->camera_origin_prev = eng_camera_get_origin();
-        phys->camera_target_prev = eng_camera_get_target();
+        _scene_physics_camera_origin_prev = eng_camera_get_origin();
+        _scene_physics_camera_target_prev = eng_camera_get_target();
         game_scene_physics_frame_camera(phys);
     }
 
@@ -169,10 +173,7 @@ namespace ifb {
     game_scene_physics_update_and_render(
         game_context* ctx) {
 
-        assert(ctx);
-        assert(_scene_physics);
-
-        auto phys = _scene_physics;
+        auto phys = game_scene_physics_get_memory(ctx);
 
         const hnd_scene h_scene = phys->h_scene;
         if (!eng_scene_is_updating(h_scene) &&
@@ -209,18 +210,27 @@ namespace ifb {
         game_context* ctx) {
 
         assert(ctx);
-        assert(_scene_physics);
 
-        eng_camera_set_origin(_scene_physics->camera_origin_prev);
-        eng_camera_set_target(_scene_physics->camera_target_prev);
+        eng_camera_set_origin(_scene_physics_camera_origin_prev);
+        eng_camera_set_target(_scene_physics_camera_target_prev);
 
         ctx->phys_test = NULL;
-        _scene_physics = NULL;
     }
 
     //--------------------------------------------------------------------
     // INTERNAL
     //--------------------------------------------------------------------
+
+    inline game_scene_physics*
+    game_scene_physics_get_memory(
+        game_context* ctx) {
+
+        assert(ctx);
+        assert(ctx->scene.memory);
+
+        auto phys = (game_scene_physics*)ctx->scene.memory;
+        return(phys);
+    }
 
     // a wall is an invisible, immovable box over one side of the ring of wood tiles
     // its center is on the map, so physics pairs it with the quads on the arena's map
