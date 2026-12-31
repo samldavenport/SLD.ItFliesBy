@@ -144,8 +144,8 @@ namespace ifb {
         assert(audio);
         
         audio_voice_info info;
-        const bool is_boop_playing = eng_audio_voice_get_info(audio->h_sfx, info);
-        if (!is_boop_playing) {
+        const bool is_sfx_playing = eng_audio_voice_get_info(audio->h_sfx, info);
+        if (!is_sfx_playing) {
             audio->h_sfx = eng_audio_sound_play(
                 sound_name,
                 audio_group_e_sfx,

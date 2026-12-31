@@ -23,9 +23,9 @@ namespace ifb {
         hnd_arena arena_h = eng_arena_alloc();
         assert(arena_h != INVALID_INDEX);
 
-        auto ctx      =    (game_context*)eng_arena_push(arena_h, sizeof(game_context));
-        auto sprites  =    (game_sprites*)eng_arena_push(arena_h, sizeof(game_sprites));
-        auto audio    =      (game_audio*)eng_arena_push(arena_h, sizeof(game_audio));
+        auto ctx      = (game_context*)eng_arena_push(arena_h, sizeof(game_context));
+        auto sprites  = (game_sprites*)eng_arena_push(arena_h, sizeof(game_sprites));
+        auto audio    =   (game_audio*)eng_arena_push(arena_h, sizeof(game_audio));
 
         assert(ctx      != NULL);
         assert(sprites  != NULL);
