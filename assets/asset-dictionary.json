@@ -125,6 +125,7 @@
         { "name": "BOOP", "path": "sounds/boop.wav" },
         { "name": "AMBIENT-LOOP", "path": "sounds/ambient-loop.wav" },
         { "name": "INTRO-LOOP-AI-TMP", "path": "sounds/intro-loop.wav" },
+        { "name": "JIG-THEME-AI-TMP", "path": "sounds/jig-theme.wav" },
         { "name": "KNOCK-3-AI-TMP", "path": "sounds/knock-3.wav" },
         { "name": "JIG-SHAKE-AI-TMP", "path": "sounds/jig-shake.wav" },
         { "name": "JIG-JUMP-1-AI-TMP", "path": "sounds/jig-jump-1.wav" },

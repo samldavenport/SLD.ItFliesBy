@@ -309,16 +309,17 @@ The rig doesn't have Connor until he stops, so the scene updates him itself and 
 | `carry` | He walks out with the box held ahead of him. The door closes behind him from column 1.5 |
 | `set_down` | He stops at column 2, and lowers the box to the floor at column 2.5, row 2.6 |
 
-Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`. The box doesn't collide with anything.
+Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`. The box doesn't collide with anything until free play, when `game_scene_intro_box_spawn_solid` puts an invisible, immovable box where it is.
 
 The rest plays on its own:
 
 | Phase | What happens |
 | --- | --- |
-| `box_bounces` | The music stops, holding its place. After `GAME_SCENE_INTRO_BOUNCE_PAUSE_S`, the box goes through `GAME_SCENE_INTRO_BOX_MOVES`: shake, shake, jump, jump, jump, shake. Each move has its frames, its sound, and how long the box rests after |
+| `box_bounces` | The music stops, holding its place. After `GAME_SCENE_INTRO_BOUNCE_PAUSE_S`, the box goes through `GAME_SCENE_INTRO_BOX_MOVES`: shake, shake, jump, jump, jump, shake. Each move has its frames, its sound, and how long the box rests after. The first shake startles Connor, and he jumps back to `GAME_SCENE_INTRO_HOP_COL`, so the lid doesn't cover him when it opens |
 | `jig_enters` | The box bursts open with sparks and bigger bits that fall back down, from two particle emitters in the colors of Jig's trail. Jig is created here (`game_scene_intro_jig_pop_out`), and springs up out of the box to hover over it. `has_jig` is set |
 | `jig_zoomies` | When the burst's sound ends (`GAME_SCENE_INTRO_BURST_S`), he crosses the screen `GAME_SCENE_INTRO_ZOOMIES_COUNT` times at `GAME_SCENE_INTRO_ZOOMIES_SPEED`, with a sound for each pass, and goes back over the box |
-| `jig_talks` | Doesn't do anything yet. Jig hovers over the box facing Connor, the music is still paused, and the keys stay locked |
+| `jig_dialog` | `JIG-THEME-AI-TMP` starts, and Jig has his first line. The keys stay locked until it's dismissed |
+| `free_play` | Jig follows Connor, and the player can move him. Pressing E close to the door, the same as answering it, makes Connor step into the doorway and open it. Once it's all the way open, the scene switches to `GAME_SCENE_INTRO_NEXT_SCENE`, which is the [empty scene](#the-empty-scene) for now |
 
 These sounds go through `game_scene_intro_play_sound`, which gives each one its own voice.
 
@@ -333,6 +334,10 @@ This is also the scene where Connor meets Jig, so the rig starts without either 
 Each piece of furniture is a block (`game_scene_intro_block_def`). A quad only has a front, so a block is two entities: its sprite on the front edge that doesn't collide with anything, and an invisible, immovable box over its whole footprint for Connor to bump into.
 
 The engine's grid is hidden while the intro is active, and put back when it exits.
+
+### The Empty Scene
+
+The empty scene (`IFB.Game/src/scenes/game-scene-empty.cpp`, engine scene `EMPTY`, `game_scene_id_e_empty`) has nothing in it: no map, player rig, or scene memory. It stands in for a scene that doesn't exist yet, like the one after the intro. It isn't listed in the GUI.
 
 ### The Dev Scene
 
@@ -363,7 +368,7 @@ The UI test (`IFB.Game/src/tests/game-scene-ui-test.cpp`, `game_scene_id_e_ui_te
 
 **Game > Scenes** lists the dev scene, Cliff Town, and the intro, and **Game > Testing** opens the physics test and the UI test, with the active one checked. The items are disabled while a switch is underway. The GUI is a separate library that can't call the game's functions, so it doesn't switch itself: `gui_render` returns the scene that was picked (`game_scene_id_e_none` if none was), and the game's render proc passes it to `game_scene_request` (`game-win32-main.cpp`). It's a fresh switch that keeps no NPCs, and it happens at the end of the next game update. Picking the active scene enters it again from the start.
 
-A new scene needs a label in `gui_strings` and in `scene_labels` in `gui_main_window` (`gui.cpp`). A `static_assert` on `game_scene_id_e_count` there catches a missing one.
+A new scene needs a label in `gui_strings` and in `scene_labels` in `gui_main_window` (`gui.cpp`), or NULL there to leave it out of the menu. A `static_assert` on `game_scene_id_e_count` there catches a missing one.
 
 The game context's global arena only holds what lasts the whole game: the context, sprites, audio, the dialog, and the NPC manager. `game_context::player_rig` and `::map` point at the active scene's, and are NULL when it doesn't have one. `::phys_test` is only set while the physics test is active.
 

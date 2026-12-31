@@ -181,6 +181,25 @@ namespace ifb {
         camera_focus.z = focus_pos.z;
     }
     
+    // keeps the movement keys locked until the scene unlocks them
+    // is_scene_locked, since the game context works out is_input_locked again every update
+    IFB_GAME void
+    game_player_rig_input_lock(
+        game_player_rig* player_rig) {
+
+        game_player_rig_validate(player_rig);
+        player_rig->is_scene_locked = true;
+    }
+
+
+    IFB_GAME void
+    game_player_rig_input_unlock(
+        game_player_rig* player_rig) {
+
+        game_player_rig_validate(player_rig);
+        player_rig->is_scene_locked = false;
+    }
+    
     inline f32
     game_player_rig_clamp_camera_focus(
         const f32 coord,

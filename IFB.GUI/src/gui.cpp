@@ -61,7 +61,7 @@ namespace ifb {
         game_context* game_ctx) {
 
         // the game > scenes labels, indexed by game_scene_id_e
-        // none doesn't have one, and the test scenes are under game > testing instead
+        // none doesn't have one, the test scenes are under game > testing instead, and the empty scene isn't listed
         static const char* const scene_labels[game_scene_id_e_count] = {
             NULL,
             _gui_str->menu_game_menu_scenes_item_dev,
@@ -69,8 +69,9 @@ namespace ifb {
             NULL,
             NULL,
             _gui_str->menu_game_menu_scenes_item_intro,
+            NULL,
         };
-        static_assert(game_scene_id_e_count == 6, "add the new scene to scene_labels");
+        static_assert(game_scene_id_e_count == 7, "add the new scene to scene_labels");
 
         game_scene_id_e scene_picked = game_scene_id_e_none;
 
