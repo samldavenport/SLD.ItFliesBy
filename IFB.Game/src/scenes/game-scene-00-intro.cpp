@@ -145,17 +145,13 @@ namespace ifb {
     // the music stops when connor is done with the letter, and it's quiet this long before the box moves
     static constexpr f32 GAME_SCENE_INTRO_BOUNCE_PAUSE_S = 1.0f;
 
-    struct game_scene_intro_box_frame {
-        const cchar* sprite;
-        f32          time_s;
-    };
 
     // what the box looks like when it's still
     static const cchar* GAME_SCENE_INTRO_BOX_SPRITE_IDLE = "INTRO-PRESENT-IDLE-AI-TMP";
 
     // the sounds are timed to these frames, a shake is 2 loops of its animation
     static constexpr u32 GAME_SCENE_INTRO_BOX_FRAME_COUNT = 8;
-    static const game_scene_intro_box_frame GAME_SCENE_INTRO_BOX_SHAKE[GAME_SCENE_INTRO_BOX_FRAME_COUNT] = {
+    static const game_scene_sprite_frame GAME_SCENE_INTRO_BOX_SHAKE[GAME_SCENE_INTRO_BOX_FRAME_COUNT] = {
         { "INTRO-PRESENT-SHAKE-0-AI-TMP", 0.05f },
         { "INTRO-PRESENT-SHAKE-1-AI-TMP", 0.05f },
         { "INTRO-PRESENT-SHAKE-2-AI-TMP", 0.05f },
@@ -165,7 +161,7 @@ namespace ifb {
         { "INTRO-PRESENT-SHAKE-2-AI-TMP", 0.05f },
         { "INTRO-PRESENT-SHAKE-3-AI-TMP", 0.05f }
     };
-    static const game_scene_intro_box_frame GAME_SCENE_INTRO_BOX_JUMP[GAME_SCENE_INTRO_BOX_FRAME_COUNT] = {
+    static const game_scene_sprite_frame GAME_SCENE_INTRO_BOX_JUMP[GAME_SCENE_INTRO_BOX_FRAME_COUNT] = {
         { "INTRO-PRESENT-JUMP-0-AI-TMP", 0.08f },
         { "INTRO-PRESENT-JUMP-1-AI-TMP", 0.11f },
         { "INTRO-PRESENT-JUMP-2-AI-TMP", 0.05f },
@@ -178,9 +174,9 @@ namespace ifb {
 
     // everything the box does before it bursts open, in order
     struct game_scene_intro_box_move {
-        const game_scene_intro_box_frame* frames;
-        const cchar*                      sound;
-        f32                               rest_s; // how long it's still for after
+        const game_scene_sprite_frame* frames;
+        const cchar*                   sound;
+        f32                            rest_s; // how long it's still for after
     };
     static constexpr u32 GAME_SCENE_INTRO_BOX_MOVE_COUNT = 6;
     static const game_scene_intro_box_move GAME_SCENE_INTRO_BOX_MOVES[GAME_SCENE_INTRO_BOX_MOVE_COUNT] = {
@@ -277,33 +273,32 @@ namespace ifb {
     // the grid is the engine's, so it's put back when the scene exits
     static bool _scene_intro_was_grid_visible;
 
-    inline void game_scene_intro_build_room            (game_map* map);
-    inline bool game_scene_intro_place_wall            (const hnd_map h_map, const u32 row, const u32 col, const map_wall_orientation_e orientation, const cchar* sprite);
-    inline entity_id game_scene_intro_spawn_quad       (const cchar* name, const cchar* sprite_name, const hnd_map h_map, const f32 col, const f32 row, const f32 cols, const f32 height);
-    inline void game_scene_intro_box_place             (game_scene_intro_box* box, const hnd_map h_map, const f32 col, const f32 row, const f32 lift);
-    inline bool game_scene_intro_walk_connor           (const f32 col, const f32 row, const f32 tiles_per_s);
-    inline bool game_scene_intro_door_spawn            (game_scene_intro_door* door, const hnd_map h_map);
-    inline void game_scene_intro_door_update           (game_scene_intro_door* door, const hnd_map h_map, const f32 dt_s);
-    inline void game_scene_intro_open_dialog           (const cchar* text, const u32 text_size);
-    inline void game_scene_intro_phase_execute         (void);
-    inline void game_scene_intro_phase_0_free_play     (void);
-    inline void game_scene_intro_phase_1_start         (void);
-    inline void game_scene_intro_phase_2_connor_enters (void);
-    inline void game_scene_intro_phase_3_connor_talks  (void);
-    inline void game_scene_intro_phase_4_door_knock    (void);
-    inline void game_scene_intro_phase_5_hears_knock   (void);
-    inline void game_scene_intro_phase_6_answers_door  (void);
-    inline void game_scene_intro_phase_7_carries_box   (void);
-    inline void game_scene_intro_phase_8_reads_letter  (void);
-    inline void game_scene_intro_phase_9_box_bounces   (void);
-    inline void game_scene_intro_phase_10_jig_enters   (void);
-    inline void game_scene_intro_phase_11_jig_zoomies  (void);
-    inline void game_scene_intro_box_start_move        (game_scene_intro* intro, const u32 move);
-    inline void game_scene_intro_box_set_sprite        (game_scene_intro_box* box, const cchar* sprite);
-    inline bool game_scene_intro_burst_create          (game_scene_intro* intro);
-    inline void game_scene_intro_burst_start           (game_scene_intro* intro);
-    inline void game_scene_intro_jig_pop_out           (game_scene_intro* intro);
-    inline void game_scene_intro_play_sound            (const cchar* sound);
+    inline void      game_scene_intro_build_room            (game_map* map);
+    inline entity_id game_scene_intro_spawn_quad            (const cchar* name, const cchar* sprite_name, const hnd_map h_map, const f32 col, const f32 row, const f32 cols, const f32 height);
+    inline void      game_scene_intro_box_place             (game_scene_intro_box* box, const hnd_map h_map, const f32 col, const f32 row, const f32 lift);
+    inline bool      game_scene_intro_walk_connor           (const f32 col, const f32 row, const f32 tiles_per_s);
+    inline bool      game_scene_intro_door_spawn            (game_scene_intro_door* door, const hnd_map h_map);
+    inline void      game_scene_intro_door_update           (game_scene_intro_door* door, const hnd_map h_map, const f32 dt_s);
+    inline void      game_scene_intro_open_dialog           (const cchar* text, const u32 text_size);
+    inline void      game_scene_intro_phase_execute         (void);
+    inline void      game_scene_intro_phase_0_free_play     (void);
+    inline void      game_scene_intro_phase_1_start         (void);
+    inline void      game_scene_intro_phase_2_connor_enters (void);
+    inline void      game_scene_intro_phase_3_connor_talks  (void);
+    inline void      game_scene_intro_phase_4_door_knock    (void);
+    inline void      game_scene_intro_phase_5_hears_knock   (void);
+    inline void      game_scene_intro_phase_6_answers_door  (void);
+    inline void      game_scene_intro_phase_7_carries_box   (void);
+    inline void      game_scene_intro_phase_8_reads_letter  (void);
+    inline void      game_scene_intro_phase_9_box_bounces   (void);
+    inline void      game_scene_intro_phase_10_jig_enters   (void);
+    inline void      game_scene_intro_phase_11_jig_zoomies  (void);
+    inline void      game_scene_intro_box_start_move        (game_scene_intro* intro, const u32 move);
+    inline void      game_scene_intro_box_set_sprite        (game_scene_intro_box* box, const cchar* sprite);
+    inline bool      game_scene_intro_burst_create          (game_scene_intro* intro);
+    inline void      game_scene_intro_burst_start           (game_scene_intro* intro);
+    inline void      game_scene_intro_jig_pop_out           (game_scene_intro* intro);
+    inline void      game_scene_intro_play_sound            (const cchar* sound);
 
     IFB_GAME void
     game_scene_intro_enter(
@@ -473,29 +468,21 @@ namespace ifb {
             const cchar* sprite = "INTRO-WALL-BACK-AI-TMP";
             if (col == GAME_SCENE_INTRO_WINDOW_COL)     sprite = "INTRO-WALL-WINDOW-LEFT-AI-TMP";
             if (col == GAME_SCENE_INTRO_WINDOW_COL + 1) sprite = "INTRO-WALL-WINDOW-RIGHT-AI-TMP";
-            did_build &= game_scene_intro_place_wall(h_map, 0, col, map_wall_orientation_e_row, sprite);
+            did_build &= game_scene_place_wall(
+                h_map, 
+                0, 
+                col, 
+                map_wall_orientation_e_row,
+                GAME_SCENE_INTRO_ATLAS,
+                sprite);
         }
         for (u32 row = 0; row < rows; ++row) {
             const cchar* sprite_left = (row == GAME_SCENE_INTRO_DOOR_ROW) ? "INTRO-WALL-DOOR-AI-TMP" : "INTRO-WALL-LEFT-AI-TMP";
-            did_build &= game_scene_intro_place_wall(h_map, row, 0,    map_wall_orientation_e_column, sprite_left);
-            did_build &= game_scene_intro_place_wall(h_map, row, cols, map_wall_orientation_e_column, "INTRO-WALL-RIGHT-AI-TMP");
+            did_build &= game_scene_place_wall(h_map, row, 0,    map_wall_orientation_e_column, GAME_SCENE_INTRO_ATLAS, sprite_left);
+            did_build &= game_scene_place_wall(h_map, row, cols, map_wall_orientation_e_column, GAME_SCENE_INTRO_ATLAS, "INTRO-WALL-RIGHT-AI-TMP");
         }
         assert(did_build);
         (void)did_build;
-    }
-
-    inline bool
-    game_scene_intro_place_wall(
-        const hnd_map                h_map,
-        const u32                    row,
-        const u32                    col,
-        const map_wall_orientation_e orientation,
-        const cchar*                 sprite) {
-
-        bool did_place = true;
-        did_place &= eng_map_wall_set        (h_map, row, col, orientation, map_color_e_none);
-        did_place &= eng_map_wall_set_sprite (h_map, row, col, orientation, GAME_SCENE_INTRO_ATLAS, sprite);
-        return(did_place);
     }
 
     // an upright sprite with its bottom edge on the floor, that doesn't collide with anything, sized in tiles
@@ -942,8 +929,9 @@ namespace ifb {
             (void)eng_particle_emitter_stop(intro->bursts[i_burst].h_emitter);
         }
 
-        const bool is_open = (intro->phase_timer_s >= GAME_SCENE_INTRO_BURST_OPEN_S);
-        game_scene_intro_box_set_sprite(&intro->box, is_open ? "INTRO-PRESENT-EMPTY-AI-TMP" : "INTRO-PRESENT-BURST-1-AI-TMP");
+        const bool   is_open              = (intro->phase_timer_s >= GAME_SCENE_INTRO_BURST_OPEN_S);
+        const cchar* box_sprite_name_cstr = is_open ? "INTRO-PRESENT-EMPTY-AI-TMP" : "INTRO-PRESENT-BURST-1-AI-TMP";
+        game_scene_intro_box_set_sprite(&intro->box, box_sprite_name_cstr);
 
         // he takes off as the burst's sound ends, the next one picks up from it
         if (intro->phase_timer_s >= GAME_SCENE_INTRO_BURST_S) {
@@ -974,7 +962,10 @@ namespace ifb {
         if (accum == intro->zoomies_accum) return;
         intro->zoomies_accum = accum;
         if (accum <= GAME_SCENE_INTRO_ZOOMIES_COUNT) {
-            game_scene_intro_play_sound(GAME_SCENE_INTRO_ZOOM_SOUNDS[(accum - 1) % GAME_SCENE_INTRO_ZOOM_SOUND_COUNT]);
+
+            const u32    sound_index     = (accum - 1) % GAME_SCENE_INTRO_ZOOM_SOUND_COUNT;
+            const cchar* sound_name_cstr = GAME_SCENE_INTRO_ZOOM_SOUNDS[sound_index]; 
+            game_scene_intro_play_sound(sound_name_cstr);
         }
     }
 

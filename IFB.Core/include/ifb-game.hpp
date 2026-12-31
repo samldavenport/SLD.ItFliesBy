@@ -393,6 +393,11 @@ namespace ifb {
         entity_id            npc_keep[GAME_NPC_MNGR_CAPACITY];
     };
 
+    struct game_scene_sprite_frame {
+       const cchar* sprite;
+       f32          time_s;
+    };
+
     //--------------------------------------------------------------------
     // SCENE TRIGGERS
     //--------------------------------------------------------------------
@@ -526,6 +531,16 @@ namespace ifb {
     IFB_GAME bool               game_scene_is_switching         (void);
     IFB_GAME void               game_scene_render_fade          (void);
     IFB_GAME game_scene_arrival game_scene_get_arrival          (const game_scene_arrival& spawn);
+
+    IFB_GAME bool
+    game_scene_place_wall(
+        const hnd_map                h_map,
+        const u32                    row,
+        const u32                    col,
+        const map_wall_orientation_e orientation,
+        const cchar*                 atlas_name_cstr,
+        const cchar*                 sprite_name_cstr
+    );
 
     // scene triggers
     IFB_GAME void          game_scene_trigger_reset     (void);

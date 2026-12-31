@@ -301,4 +301,23 @@ namespace ifb {
         // used up by enter
         _scene->has_arrival = false;
     }
+    
+    IFB_GAME bool
+    game_scene_place_wall(
+        const hnd_map                h_map,
+        const u32                    row,
+        const u32                    col,
+        const map_wall_orientation_e orientation,
+        const cchar*                 atlas_name_cstr,
+        const cchar*                 sprite_name_cstr) {
+
+        assert(h_map            != INVALID_HANDLE);
+        assert(atlas_name_cstr  != NULL);
+        assert(sprite_name_cstr != NULL);
+        
+        bool did_place = true;
+        did_place &= eng_map_wall_set        (h_map, row, col, orientation, map_color_e_none);
+        did_place &= eng_map_wall_set_sprite (h_map, row, col, orientation, atlas_name_cstr, sprite_name_cstr);
+        return(did_place);
+    }
 };
