@@ -19,6 +19,10 @@ const uint tile_flag_textured    = 2u;
 const uint tile_flag_wall_row    = 4u;
 const uint tile_flag_wall_column = 8u;
 
+// the 2 bits after the flags are the index of the tile's atlas
+const uint tile_atlas_shift = 4u;
+const uint tile_atlas_mask  = 3u;
+
 // vertex attributes
 layout(location = 0) in uint in_tile;
 layout(location = 1) in vec4 in_text_rect; // u_left, v_top, u_right, v_bottom
@@ -37,6 +41,7 @@ uniform vec4  u_color_table[16];
 flat out vec4  vert_color;
      out vec2  vert_text_coords;
 flat out float vert_textured;
+flat out int   vert_atlas;
 
 void
 main() {
@@ -49,6 +54,7 @@ main() {
     // calculate the normalized color
     // a sprite with no color isn't tinted
     vert_textured = (in_textured != 0u) ? 1.0 : 0.0;
+    vert_atlas    = int((in_flags >> tile_atlas_shift) & tile_atlas_mask);
     vert_color    = (in_color < uint(16))
         ? u_color_table[in_color]
         : ((in_textured != 0u) ? sprite_no_tint : default_color);

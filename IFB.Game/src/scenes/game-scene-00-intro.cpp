@@ -20,9 +20,10 @@ namespace ifb {
     static constexpr u32 GAME_SCENE_INTRO_DOOR_ROW    = 2;
     static constexpr u32 GAME_SCENE_INTRO_WINDOW_COL  = 3;
 
-    // everything in the room is drawn from the same atlas as connor, the renderer only draws from one at a time
+    // the room and everything in it has its own atlas, it's only loaded while the scene is active
+    // connor and jig are drawn from CORE-SPRITES
     // the art is a placeholder, so its names end in AI-TMP
-    static const cchar* GAME_SCENE_INTRO_ATLAS = "CORE-SPRITES";
+    static const cchar* GAME_SCENE_INTRO_ATLAS = "INTRO-SPRITES";
 
     // the art is drawn at this many pixels to a tile
     static constexpr f32 GAME_SCENE_INTRO_TILE_PX = 64.0f;
@@ -273,6 +274,9 @@ namespace ifb {
     // the grid is the engine's, so it's put back when the scene exits
     static bool _scene_intro_was_grid_visible;
 
+    // the scene's memory is gone by the time it exits, so this isn't in it
+    static hnd_sprite_atlas _scene_intro_h_atlas;
+
     inline void      game_scene_intro_build_room            (game_map* map);
     inline void      game_scene_intro_box_place             (game_scene_intro_box* box, const hnd_map h_map, const f32 col, const f32 row, const f32 lift);
     inline bool      game_scene_intro_walk_connor           (const f32 col, const f32 row, const f32 tiles_per_s);
@@ -326,6 +330,10 @@ namespace ifb {
 
         _scene_intro_was_grid_visible = eng_renderer_is_grid_visible();
         eng_renderer_set_grid_visible(false);
+
+        // the sprites are looked up as everything is placed, so the atlas has to be loaded first
+        _scene_intro_h_atlas = eng_sprite_atlas_load(GAME_SCENE_INTRO_ATLAS);
+        assert(_scene_intro_h_atlas != INVALID_HANDLE);
 
         // the map goes first, everything else is placed on it
         game_scene_intro_build_room(&intro->map);
@@ -428,6 +436,11 @@ namespace ifb {
 
         assert(ctx);
         _scene_intro = NULL;
+
+        if (_scene_intro_h_atlas != INVALID_HANDLE) {
+            (void)eng_sprite_atlas_unload(_scene_intro_h_atlas);
+            _scene_intro_h_atlas = INVALID_HANDLE;
+        }
 
         eng_renderer_set_grid_visible(_scene_intro_was_grid_visible);
         game_audio_pause_music(ctx);

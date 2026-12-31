@@ -53,7 +53,7 @@ Entity quads (`src/quads/quad.cpp`, `eng-quad.hpp`) are built on the CPU every f
 - A quad is centered on its entity's position and sized by its `cmpnt_quad`.
 - It tilts toward the camera's pitch, but its horizontal axis stays locked to world x, so turning the camera left or right doesn't rotate it.
 - It pivots around its bottom edge, so its base stays on the ground and only the top tilts.
-- If the entity's sprite is found, the quad samples that sprite's rectangle in the active atlas, tinted by the entity's color. Otherwise it's drawn in the entity's color.
+- If the entity's sprite is found, the quad samples that sprite's rectangle in its own atlas, tinted by the entity's color. Otherwise it's drawn in the entity's color.
 
 The quad buffer is sized in bytes by `IFB_CONFIG_QUAD_RENDER_BUFFER_SIZE`, and particles share it. The renderer doesn't count entities, it only hands out the space that's left. See [Quads](quads.md#capacity) for details.
 
@@ -90,7 +90,7 @@ The stretch isn't held to whole multiples or to the screen's aspect ratio, so pi
 | `eng_draw_sprite_world(xform, h_atlas, i_sprite, tint)` | The same quad with a sprite |
 | `eng_draw_set_screen_size` / `_get_screen_size` | See [Screen Size](#screen-size) |
 
-Rectangles are `rect` (`ifb.hpp`): `x` and `y` are the top left, then the width and height. A sprite draw returns `false` and draws nothing if `h_atlas` isn't the active atlas, since the shader can only sample the active one.
+Rectangles are `rect` (`ifb.hpp`): `x` and `y` are the top left, then the width and height. A sprite draw returns `false` and draws nothing if `h_atlas` isn't the active atlas, since immediate sprites only sample the active one.
 
 ```cpp
 // a box along the bottom of a 320 x 180 screen
@@ -171,7 +171,9 @@ The map is drawn with `assets/shaders/tile-vert.glsl` and `tile-frag.glsl`. Each
 
 Sprite atlases are uploaded to the GPU as textures when they're loaded (`eng_sprite_atlas_load`) and released when they're unloaded. The renderer has `IFB_CONFIG_SPRITE_TABLE_CAPACITY` (4) atlas texture slots, the same as the number of atlases the sprite manager can have loaded.
 
-Only **one atlas is active** at a time, and the tile and quad shaders both draw from it. `eng_sprite_atlas_get_active` returns it, and `eng_sprite_atlas_get_texture` returns an atlas's OpenGL texture, for showing its sprites in the GUI:
+Each atlas slot has its own texture slot, starting at `RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS_FIRST` (4), and all of them are bound when the map and quads are drawn. So entities and map chunks can use sprites from any loaded atlas, and they're still sorted and drawn together. Each quad vertex and map tile carries its atlas's index (`renderer_get_sprite_atlas_index`), and the shaders pick the sampler with it. The shaders have 4 samplers written out, so they have to change if `IFB_CONFIG_SPRITE_TABLE_CAPACITY` does.
+
+[Immediate drawing](#immediate-drawing) only draws from the **active** atlas, and there's one at a time. `eng_sprite_atlas_get_active` returns it, and `eng_sprite_atlas_get_texture` returns an atlas's OpenGL texture, for showing its sprites in the GUI:
 
 ```cpp
 hnd_sprite_atlas h_atlas = eng_sprite_atlas_load("CORE-SPRITES");
@@ -227,8 +229,8 @@ Shaders are loaded from the working directory at startup. CMake copies `assets/s
 
 | Shader | Files | Draws |
 | --- | --- | --- |
-| Tile | `tile-vert.glsl`, `tile-frag.glsl` | Map floor tiles and walls |
-| Quad | `quad-shader-vertex.glsl`, `quad-shader-fragment.glsl` | Entity quads, particles, and immediate quads and text. The active atlas is in texture slot 0 and the active font in slot 1. |
+| Tile | `tile-vert.glsl`, `tile-frag.glsl` | Map floor tiles and walls. Every loaded atlas is in texture slots 4 to 7. |
+| Quad | `quad-shader-vertex.glsl`, `quad-shader-fragment.glsl` | Entity quads, particles, and immediate quads and text. The active atlas is in texture slot 0, the active font in slot 1, and every loaded atlas in slots 4 to 7. |
 | Parallax | `parallax-vert.glsl`, `parallax-frag.glsl` | The parallax backdrop |
 | Grid | `grid-vert.glsl`, `grid-frag.glsl` | The debug grid |
 | Direction gizmo | `direction-gizmo-shader-vert.glsl`, `direction-gizmo-shader-frag.glsl` | An axis gizmo. It's set up at startup, but its draw call is currently commented out. |
@@ -237,7 +239,7 @@ Shaders are loaded from the working directory at startup. CMake copies `assets/s
 
 The map view (`renderer-map-view.cpp`) is an offscreen render of one map, with its own camera, for tools like the [map builder](maps.md#map-builder). It works like the particle view: a framebuffer with a color texture and a depth buffer, drawn only on frames it's requested, and shown in the GUI with `ImGui::Image`.
 
-It draws with the same tile shader, active atlas, and projection as the game, so a map looks the way it does in the game. It packs its map into the same tile buffer the game's map uses, so it draws after the game's map, which is packed again next frame.
+It draws with the same tile shader, atlases, and projection as the game, so a map looks the way it does in the game. It packs its map into the same tile buffer the game's map uses, so it draws after the game's map, which is packed again next frame.
 
 | Function | Description |
 | --- | --- |

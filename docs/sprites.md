@@ -21,7 +21,7 @@ A sprite can also be referred to by its **index** in the atlas, which is what th
 // load the atlas from the asset database and upload it to the gpu
 hnd_sprite_atlas h_atlas = eng_sprite_atlas_load("CORE-SPRITES");
 
-// the shaders draw from one atlas at a time
+// immediate sprites are drawn from the active atlas, entities and maps use their own
 eng_sprite_atlas_set_active(h_atlas);
 
 // give an entity a sprite
@@ -35,8 +35,8 @@ u32 i_sprite = eng_sprite_atlas_lookup_sprite_index(h_atlas, "GRASS");
 | --- | --- |
 | `eng_sprite_atlas_load` | Load an atlas from the asset database and upload it to the GPU. Loading an atlas that's already loaded returns its handle. Returns `INVALID_HANDLE` if the atlas isn't in the database or there's no room. |
 | `eng_sprite_atlas_unload` | Release the atlas's memory and GPU texture |
-| `eng_sprite_atlas_set_active` | Set the atlas the renderer draws from. See [Renderer](renderer.md#sprite-atlases). |
-| `eng_sprite_atlas_get_active` | The atlas the renderer draws from, or `INVALID_HANDLE` |
+| `eng_sprite_atlas_set_active` | Set the atlas immediate sprites are drawn from. See [Renderer](renderer.md#sprite-atlases). |
+| `eng_sprite_atlas_get_active` | The atlas immediate sprites are drawn from, or `INVALID_HANDLE` |
 | `eng_sprite_atlas_get_texture` | An atlas's OpenGL texture, for `ImGui::Image`. The top row is `v = 0`, so a sprite's UVs are its pixel rect divided by the atlas size. |
 | `eng_sprite_atlas_get_info` | Atlas width, height, and sprite count |
 | `eng_sprite_atlas_lookup_sprite_index` | Find a sprite's index by name |
@@ -44,6 +44,13 @@ u32 i_sprite = eng_sprite_atlas_lookup_sprite_index(h_atlas, "GRASS");
 | `eng_sprite_atlas_get_sprite_image` | Copy one sprite's pixels out into an arena |
 
 Map tiles and walls take atlas and sprite names in the same way: `eng_map_set_tile_sprite`, `eng_map_chunk_set_sprite`, `eng_map_wall_set_sprite`. Each map chunk can only use one atlas (see [Maps](maps.md#chunks)).
+
+### The Game's Atlases
+
+| Atlas | Sprites | Loaded |
+| --- | --- | --- |
+| `CORE-SPRITES` | Connor, Jig, Rose, and the tiles and blocks the test scenes use | At startup, and it's the active atlas |
+| `INTRO-SPRITES` | The room, door, furniture, and box in [the intro](scenes.md#the-intro) | By the scene's `enter`, and unloaded by its `exit` |
 
 ## Building an Atlas
 

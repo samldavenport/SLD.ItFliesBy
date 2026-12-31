@@ -59,12 +59,13 @@ Each vertex carries a color, texture coordinates, and a `textured` value that pi
 | `textured` | Constant | Result |
 | --- | --- | --- |
 | `0` | `QUAD_SAMPLE_SOLID` | The vertex color |
-| `1` | `QUAD_SAMPLE_SPRITE` | The active sprite atlas (texture slot 0), multiplied by the color. Use white (`0xFFFFFFFF`) to show the sprite as is. |
+| `1` | `QUAD_SAMPLE_SPRITE` | The active sprite atlas (texture slot 0), multiplied by the color. Use white (`0xFFFFFFFF`) to show the sprite as is. Only [immediate sprites](renderer.md#immediate-drawing) use this. |
 | `2` | `QUAD_SAMPLE_FONT` | The active font's coverage (texture slot 1) as the alpha of the color. Only [immediate text](renderer.md#text) uses this. |
+| `3` to `6` | `QUAD_SAMPLE_ATLAS` | Plus the atlas's index in the renderer. That atlas (texture slots 4 to 7), multiplied by the color. Entity quads use this. |
 
 Entity quads use the sprite when it's found in its atlas, and the solid color when it can't be found. A sprite "can't be found" when the atlas isn't loaded or the sprite index is invalid, for example a sprite component that was never set.
 
-The texture coordinates are the sprite's rectangle in the atlas, divided by the atlas size. The atlas isn't flipped when it's uploaded, so the top row is `v = 0`. Quads always sample the **active** atlas, so a quad whose sprite comes from a different atlas shows the wrong part of the active atlas's texture (see [Renderer](renderer.md#sprite-atlases)).
+The texture coordinates are the sprite's rectangle in the atlas, divided by the atlas size. The atlas isn't flipped when it's uploaded, so the top row is `v = 0`. Entity quads sample the atlas their sprite comes from, so quads from different atlases can be sorted together (see [Renderer](renderer.md#sprite-atlases)).
 
 ## Building the Vertex Buffer
 

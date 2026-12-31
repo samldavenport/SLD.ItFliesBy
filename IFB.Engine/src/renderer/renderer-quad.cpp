@@ -114,6 +114,7 @@ namespace ifb {
         gl_ok &= gl_context_set_shader_program (gl, shdr->gl.program);
         gl_ok &= gl_uniform_set_s32x1          (gl, shdr->gl.unif_sprite_atlas, (s32)RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS);
         gl_ok &= gl_uniform_set_s32x1          (gl, shdr->gl.unif_font_atlas,   (s32)RENDER_GL_TEXTURE_SLOT_FONT_ATLAS);
+        gl_ok &= renderer_set_sprite_atlas_samplers (gl, shdr->gl.program);
         assert(gl_ok);
 
         // define vertex

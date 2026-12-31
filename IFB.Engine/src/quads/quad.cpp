@@ -10,6 +10,7 @@
 #include "ifb-engine.hpp"
 #include "eng-entity.hpp"
 #include "eng-quad.hpp"
+#include "eng-renderer.hpp"
 #include <math.h>
 
 namespace ifb {
@@ -351,13 +352,15 @@ namespace ifb {
 
             // the sprite's rect in the atlas, normalized
             // the atlas isn't flipped on upload, so the top row is v = 0
-            // with no sprite, the quad is a solid color
-            const f32 textured = did_get_sprite_info ? 1.0f : 0.0f;
+            // with no sprite, or if its atlas isn't on the gpu, the quad is a solid color
+            const u32  i_atlas     = did_get_sprite_info ? renderer_get_sprite_atlas_index(q.sprite.h_atlas) : INVALID_INDEX;
+            const bool is_textured = (i_atlas != INVALID_INDEX);
+            const f32  textured    = is_textured ? (QUAD_SAMPLE_ATLAS + (f32)i_atlas) : QUAD_SAMPLE_SOLID;
             f32 u_left   = 0.0f;
             f32 u_right  = 1.0f;
             f32 v_top    = 0.0f;
             f32 v_bottom = 1.0f;
-            if (did_get_sprite_info) {
+            if (is_textured) {
                 const f32 atlas_width  = (f32)info.atlas_width;
                 const f32 atlas_height = (f32)info.atlas_height;
                 u_left   = (f32)(info.pixel_x)                     / atlas_width;

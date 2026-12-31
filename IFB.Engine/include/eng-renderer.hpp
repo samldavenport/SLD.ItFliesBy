@@ -29,6 +29,11 @@ namespace ifb {
     static constexpr u32 RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS = 0;
     static constexpr u32 RENDER_GL_TEXTURE_SLOT_FONT_ATLAS   = 1;
 
+    // every atlas on the gpu has its own texture slot, so the map and quads can mix sprites from all of them
+    // these go after the parallax layers, which use 1 to 3
+    static constexpr u32 RENDER_GL_TEXTURE_SLOT_SPRITE_ATLAS_FIRST = 4;
+    static_assert(config::sprite_atlas_table_capacity == 4, "the tile and quad shaders have 4 atlas samplers");
+
     //--------------------------------------------------------------------
     // STRUCTURED TYPES
     //--------------------------------------------------------------------
@@ -72,6 +77,7 @@ namespace ifb {
     IFB_INTERNAL bool        renderer_set_active_sprite_atlas          (const hnd_sprite_atlas h_atlas);
     IFB_INTERNAL hnd_sprite_atlas renderer_get_active_sprite_atlas     (void);
     IFB_INTERNAL u32         renderer_get_sprite_atlas_texture         (const hnd_sprite_atlas h_atlas);
+    IFB_INTERNAL u32         renderer_get_sprite_atlas_index           (const hnd_sprite_atlas h_atlas);
     IFB_INTERNAL bool        renderer_set_map                          (const hnd_map h_map);
     IFB_INTERNAL bool        renderer_is_grid_visible                  (void);
     IFB_INTERNAL void        renderer_set_grid_visible                 (const bool is_visible);
@@ -143,7 +149,8 @@ namespace ifb {
     // context
     IFB_INTERNAL void*                        renderer_memory_alloc              (const u32 size);
     IFB_INTERNAL render_sprite_atlas_texture* renderer_find_sprite_atlas_texture (const hnd_sprite_atlas h_atlas);
-    IFB_INTERNAL void                         renderer_use_sprite_atlas_texture  (void);
+    IFB_INTERNAL void                         renderer_use_sprite_atlas_textures (void);
+    IFB_INTERNAL bool                         renderer_set_sprite_atlas_samplers (gl_context* gl, const gl_program program);
     IFB_INTERNAL render_font_texture*         renderer_find_font_texture         (const font* fnt);
     IFB_INTERNAL void                         renderer_use_quad_textures         (void);
 
