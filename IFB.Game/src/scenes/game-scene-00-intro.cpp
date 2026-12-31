@@ -173,6 +173,11 @@ namespace ifb {
     static constexpr f32 GAME_SCENE_INTRO_BOX_PICK_UP_S  = 0.8f;  // how long he's behind the door once it's open
     static constexpr f32 GAME_SCENE_INTRO_BOX_SET_DOWN_S = 0.3f;
 
+    // the open box is solid in free play, as wide as its flaps and as tall as its sides, back from its front edge
+    static constexpr f32 GAME_SCENE_INTRO_BOX_SOLID_COLS   = 81.0f / GAME_SCENE_INTRO_TILE_PX;
+    static constexpr f32 GAME_SCENE_INTRO_BOX_SOLID_HEIGHT = 44.0f / GAME_SCENE_INTRO_TILE_PX;
+    static constexpr f32 GAME_SCENE_INTRO_BOX_SOLID_ROWS   = 0.6f;
+
     // how fast connor walks on his own, in tiles a second, and how close to a spot is close enough, in tiles
     static constexpr f32 GAME_SCENE_INTRO_WALK_SPEED  = 1.5f;
     static constexpr f32 GAME_SCENE_INTRO_CARRY_SPEED = 1.2f;
@@ -347,6 +352,7 @@ namespace ifb {
     inline void              game_scene_intro_phase_12_jig_dialog   (game_context* ctx);
     inline void              game_scene_intro_connor_hop_start      (game_scene_intro* intro);
     inline void              game_scene_intro_connor_hop_update     (game_scene_intro* intro);
+    inline bool              game_scene_intro_box_spawn_solid       (const hnd_map h_map);
     inline void              game_scene_intro_box_start_move        (game_scene_intro* intro, const u32 move);
     inline void              game_scene_intro_box_set_sprite        (game_scene_intro_box* box, const cchar* sprite);
     inline bool              game_scene_intro_burst_create          (game_scene_intro* intro);
@@ -1058,6 +1064,11 @@ namespace ifb {
         const bool is_finished = intro->opened_dialog && !game_dialog_is_open();
         if (is_finished) {
             intro->phase = game_scene_intro_phase_e_free_play;
+
+            // not before now, connor stands right against the box when he sets it down
+            const bool did_spawn = game_scene_intro_box_spawn_solid(intro->map.eng_hnd);
+            assert(did_spawn);
+            (void)did_spawn;
         }
     } 
 
@@ -1341,6 +1352,46 @@ namespace ifb {
 
         ctx->is_action_pressed = false;
         return(true);
+    }
+
+    // an invisible, immovable box where the open box is, the same as the furniture's
+    // the scene owns it, so it's gone when the scene is
+    inline bool
+    game_scene_intro_box_spawn_solid(
+        const hnd_map h_map) {
+
+        const f32       tile = config::map_tile_unit_size;
+        const entity_id id   = eng_entity_create("INTRO-BOX-SOLID");
+        if (id == ENTITY_ID_INVALID) return(false);
+
+        cmpnt_map_coords coords;
+        coords.h_map = h_map;
+        coords.col_x = GAME_SCENE_INTRO_BOX_COL;
+        coords.lvl_y = 0.0f;
+        coords.row_z = GAME_SCENE_INTRO_BOX_ROW - (GAME_SCENE_INTRO_BOX_SOLID_ROWS * 0.5f);
+
+        cmpnt_bounds bounds;
+        bounds.x      = 0.0f;
+        bounds.y      = 0.0f;
+        bounds.width  = GAME_SCENE_INTRO_BOX_SOLID_COLS   * tile;
+        bounds.height = GAME_SCENE_INTRO_BOX_SOLID_HEIGHT * tile;
+        bounds.depth  = GAME_SCENE_INTRO_BOX_SOLID_ROWS   * tile;
+
+        cmpnt_position pos;
+        bool did_spawn = eng_map_get_pos_from_coords(coords, pos);
+        pos.y += bounds.height * 0.5f;
+
+        // the position goes after the map coordinates, which put it on the floor
+        did_spawn &= eng_entity_add_components(id,
+            cmpnt_type_e_position   |
+            cmpnt_type_e_map_coords |
+            cmpnt_type_e_bounds     |
+            cmpnt_type_e_immovable
+        );
+        did_spawn &= eng_cmpnt_update_map_coords (id, coords);
+        did_spawn &= eng_cmpnt_update_position   (id, pos);
+        did_spawn &= eng_cmpnt_update_bounds     (id, bounds);
+        return(did_spawn);
     }
 
     // text_size is the size of the array, with the null terminator

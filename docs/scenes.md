@@ -309,7 +309,7 @@ The rig doesn't have Connor until he stops, so the scene updates him itself and 
 | `carry` | He walks out with the box held ahead of him. The door closes behind him from column 1.5 |
 | `set_down` | He stops at column 2, and lowers the box to the floor at column 2.5, row 2.6 |
 
-Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`. The box doesn't collide with anything.
+Then the phase changes to `connor_reads_letter`, which opens a dialog with `GAME_SCENE_INTRO_LETTER_TEXT`. Once the player has paged through it, the phase changes to `box_bounces`. The box doesn't collide with anything until free play, when `game_scene_intro_box_spawn_solid` puts an invisible, immovable box where it is.
 
 The rest plays on its own:
 
