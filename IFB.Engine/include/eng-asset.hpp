@@ -140,6 +140,9 @@ namespace ifb {
     IFB_INTERNAL hnd_file asset_database_get_bank        (const asset_database* db); // FILE_HANDLE_INVALID if there's no bank open
     IFB_INTERNAL bool     asset_database_needs_bank      (const asset_database* db); // true if it has sounds
 
+    // recipes, see eng-recipe.cpp
+    IFB_INTERNAL bool     eng_recipe_save_atlas          (const sprite_atlas* atlas, const cchar* path_atlas);
+    IFB_INTERNAL u32      asset_dictionary_json_write_path (cchar* buffer, const u32 offset, const cchar* path);
     
     struct asset_dictionary_file_node {
         asset_dictionary_file_node* next;

@@ -288,7 +288,7 @@ They're timed for zoomies at 20 tiles per second, the most the debug menu allows
 
 The door swings towards the camera, so it covers the doorway and Connor can appear behind it. Set `door.is_open` and `game_scene_intro_door_update` plays the frames, forwards to open it and backwards to close it, and swaps the wall between `INTRO-WALL-DOOR` and `INTRO-WALL-DOOR-OPEN`. The frames are drawn in perspective for a quad 1 tile wide and 1.5 tall at column 0.5, row 3.1, so they don't line up anywhere else.
 
-To replace a piece, save over its image, then rebuild `INTRO-SPRITES` and the [database](assets.md#asset-database). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
+To replace a piece, save over its image, then build again, which remakes `INTRO-SPRITES` and the [database](assets.md#building-the-assets). Furniture that changes size needs its new width and height in `GAME_SCENE_INTRO_BLOCKS` too.
 
 #### Connor's entrance
 

@@ -4,7 +4,8 @@ Assets go through two stages: an editable JSON **asset dictionary** that lists s
 
 ```
 assets/images/*.png ─┐
-assets/sprites/*.ifbatlas ─┤
+assets/sprites/*.ifbatlas.json ──(recipe)──> *.ifbatlas ─┤
+assets/fonts/**/*.ifbfont.json ──(recipe)──> *.ifbfont ─┤
 assets/maps/*.json ─┤
 assets/json/*.json ─┼──> asset-dictionary.json ──(build)──> asset-database.ifbdb ──> runtime
 assets/sounds/*.wav ─┘
@@ -69,13 +70,59 @@ Edit it in the GUI under **Game > Assets > Asset Dictionary**, or through the AP
 
 The assets are grouped by type: text, maps, images, sprite atlases, then font atlases, each in dictionary order. All of one type sit together in the file, so they can be read in one pass.
 
-At startup the engine opens `IFB_CONFIG_ASSET_DATABASE_PATH` (`asset-database.ifbdb`) and its bank (`asset-database.ifbsnd`) from the working directory. CMake copies `assets/*.ifbdb` and `assets/*.ifbsnd` into `build/<preset>/bin`, so **rebuild the database and commit it** after changing the dictionary or any source asset.
+At startup the engine opens `IFB_CONFIG_ASSET_DATABASE_PATH` (`asset-database.ifbdb`) and its bank (`asset-database.ifbsnd`) from the working directory. The [build](#building-the-assets) writes both to `build/<preset>/bin`, so after changing the dictionary or any source asset, build again.
 
 The **Game > Assets > Asset Database** window can build, open, and preview a database. `eng_asset_database_copy_to_runtime` replaces the database the running game is using with the open one.
 
 **Open Runtime** opens the database the game is running from, so you can see what the game actually has. The game keeps its own copy open, so it isn't affected.
 - **Opening it by path:** `eng_asset_runtime_get_path` gives the runtime database's absolute path, and the window opens it with that. The file manager finds an open file by the path it was opened with, so opening the database by the relative path the game uses would share the game's file entry.
 - **Copy to Runtime is off for it:** `eng_asset_database_is_runtime` says whether the open database is the runtime one (it compares absolute paths, ignoring case and slash direction). Copying the runtime database onto itself would empty it, so `eng_asset_database_copy_to_runtime` refuses, and the window disables the button.
+
+## Building the Assets
+
+The database, its sound bank, the sprite atlases, and the font atlases are all generated, so **they aren't committed** (see `.gitignore`). The sources are: the dictionary, the images, sounds, maps, TTFs, and the recipes.
+
+`ItFliesBy.AssetBuilder.exe <asset-dictionary.json> <asset-database.ifbdb>` (`IFB.AssetBuilder`) makes them. It makes each atlas and font from its recipe (`eng_asset_recipes_build`), then builds the database. It starts the engine with `eng_context_startup_headless`, which only has files, memory, and sprites, so it doesn't open a window. If anything fails it prints the error and exits with 1, which fails the build.
+
+CMake runs it as part of every build, and writes the database straight to `build/<preset>/bin`. It only runs again when a source asset changes, or the code that writes one of the formats (`IFB_DATABASE_CODE` in `CMakeLists.txt`, so add a file there if it changes what's written). To build just the assets:
+
+```powershell
+./scripts/Build-Assets.ps1
+./scripts/Build-Assets.ps1 -Config Release
+./scripts/Build-Assets.ps1 -Force   # even if nothing changed
+```
+
+### Recipes
+
+A recipe says how to make an atlas or a font. It sits next to the file it makes, with `.json` on the end, and the dictionary still lists the generated file.
+
+`sprites/core-sprites.ifbatlas.json` has the sprites by image asset name, in the order they're packed:
+
+```json
+{
+    "sprites": [
+        "CONNOR-LEFT",
+        "GRASS"
+    ]
+}
+```
+
+`fonts/PressStart2P/press-start-16.ifbfont.json` has the font file, relative to the recipe, and the `font_config` it's baked with. Every setting is needed:
+
+```json
+{
+    "ttf": "PressStart2P-Regular.ttf",
+    "pixel_height": 16,
+    "first_codepoint": 32,
+    "glyph_count": 95,
+    "oversample_x": 1,
+    "oversample_y": 1
+}
+```
+
+The atlas builder and the font viewer write the recipe whenever they save, and recipes can be edited by hand too. Recipes go through the same packing and baking code as the GUI, so they make exactly the same file. An atlas or font without a recipe is used as it is, but it has to exist.
+
+The **Build** button in the Asset Database window only builds the database, from the atlases and fonts that are already there. If an image in an atlas changed, save the atlas again or run `Build-Assets.ps1` first.
 
 ## Runtime Memory
 
@@ -95,7 +142,7 @@ A sprite atlas (`.ifbatlas`) packs several image assets into one texture. Build 
 
 1. Add image assets by name (`eng_sprite_atlas_builder_add`).
 2. Pack them (`eng_sprite_atlas_builder_pack`) and check the preview.
-3. Save the atlas (`eng_sprite_atlas_builder_save`), add it to the asset dictionary, and rebuild the database.
+3. Save the atlas (`eng_sprite_atlas_builder_save`), add it to the asset dictionary, and rebuild the database. Saving writes the atlas's [recipe](#recipes) too, which is the file to commit.
 
 To change an existing atlas, **Open...** it in the builder (`eng_sprite_atlas_builder_open`), edit the sprites, **Save** it, and rebuild the database.
 
@@ -121,7 +168,7 @@ A font atlas (`.ifbfont`) is a font baked from a TTF at one size: its line metri
 
 1. **Open** a `.ttf`. It's baked with the settings under **Bake**: pixel height, the first codepoint and how many glyphs, and oversampling.
 2. Change the settings and **Bake** again until the sample text and the atlas look right.
-3. **Save** the font atlas, add it to the asset dictionary as a Font Atlas, and rebuild the database.
+3. **Save** the font atlas, add it to the asset dictionary as a Font Atlas, and rebuild the database. Saving writes the font's [recipe](#recipes) too, which is the file to commit.
 
 The baked font is one block of memory (`struct font` in `ifb.hpp`) that only uses offsets, never pointers. The file, the database, and memory all hold exactly the same bytes, so loading one is a single read with nothing to parse or fix up, and a font atlas in asset memory can be moved without any fix-ups.
 
@@ -138,6 +185,7 @@ const f32         kern = fnt->kerning('A', 'V'); // 0 if the pair isn't kerned
 | --- | --- |
 | `eng_font_load_to_arena` | Bake a TTF into a font with a `font_config` |
 | `eng_font_save` | Write a font to an `.ifbfont` file |
+| `eng_font_recipe_save` | Write the recipe for a saved font next to it |
 | `eng_font_load_file_to_arena` | Read an `.ifbfont` file |
 | `eng_font_atlas_load_to_arena` | Copy a font atlas from the runtime database |
 | `eng_font_glyph_table_to_image` | The atlas as an RGBA image, white with the coverage as alpha |
@@ -220,4 +268,4 @@ The signature is a hash of the database's handles and indexes, which change with
 
 The bank has its own file handle, so reading sounds doesn't move the database's cursor. [Streaming](audio.md#streaming) reads sounds straight from it.
 
-The bank is committed with the database, but it's stored with [Git LFS](https://git-lfs.com) (`*.ifbsnd` in `.gitattributes`), so the repo history only holds a small pointer for each version. `scripts/Initialize-Repo.ps1` sets up LFS and downloads the banks. A clone without LFS gets the pointer files instead, which don't pass the bank's verification, so the game runs with its sounds silent.
+The bank isn't committed, it's [built](#building-the-assets) with the database.

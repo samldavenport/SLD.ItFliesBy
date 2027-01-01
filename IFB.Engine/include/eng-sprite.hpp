@@ -18,6 +18,7 @@ namespace ifb {
     struct sprite_atlas;
     struct sprite_memory_block;
     struct sprite_memory;
+    struct sprite_image_source;
 
     //--------------------------------------------------------------------
     // METHODS 
@@ -68,6 +69,8 @@ namespace ifb {
     IFB_INTERNAL void                    sprite_atlas_builder_destroy            (sprite_atlas_builder* builder);
     IFB_INTERNAL void                    sprite_atlas_builder_reset              (sprite_atlas_builder* builder);
     IFB_INTERNAL void                    sprite_atlas_builder_set_list           (sprite_atlas_builder* builder, sprite_list* list);
+    IFB_INTERNAL void                    sprite_atlas_builder_set_source         (sprite_atlas_builder* builder, const sprite_image_source& source);
+    IFB_INTERNAL const asset_name*       sprite_atlas_builder_get_sprite_name    (sprite_atlas_builder* builder, const hnd_asset h_asset);
     IFB_INTERNAL bool                    sprite_atlas_builder_pack_sprites       (sprite_atlas_builder* builder);
     IFB_INTERNAL const image*            sprite_atlas_builder_get_image          (sprite_atlas_builder* builder);
     IFB_INTERNAL const sprite_list*      sprite_atlas_builder_get_sprite_list    (sprite_atlas_builder* builder);
@@ -76,6 +79,7 @@ namespace ifb {
     // sprite list
     IFB_INTERNAL sprite_list*            sprite_list_create                      (const hnd_arena h_arena);
     IFB_INTERNAL bool                    sprite_list_add                         (sprite_list* list, const cchar* asset_img_name, const hnd_arena h_arena);
+    IFB_INTERNAL bool                    sprite_list_push                        (sprite_list* list, const hnd_asset h_asset, const u32 width, const u32 height, const hnd_arena h_arena);
     IFB_INTERNAL bool                    sprite_list_remove                      (sprite_list* list, const cchar* asset_img_name);
     IFB_INTERNAL const sprite_list_node* sprite_list_get_first                   (const sprite_list* list); 
     IFB_INTERNAL u32                     sprite_list_get_count                   (const sprite_list* list);
@@ -87,6 +91,14 @@ namespace ifb {
     //--------------------------------------------------------------------
     // DEFINITIONS 
     //--------------------------------------------------------------------
+
+    // where the atlas builder gets its images, both return NULL if there's no image by that handle
+    // what they return only has to be good until the next call
+    struct sprite_image_source {
+        void*              ctx;
+        const asset_image* (*get_image) (void* ctx, const hnd_asset h_asset);
+        const asset_name*  (*get_name)  (void* ctx, const hnd_asset h_asset);
+    };
 
     struct sprite_list_node {
         sprite_list_node* next;

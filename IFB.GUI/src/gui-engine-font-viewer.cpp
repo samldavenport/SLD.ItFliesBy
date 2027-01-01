@@ -441,8 +441,14 @@ namespace ifb {
         strncpy_s(path, dlg_path, FONT_PATH_SIZE - 1);
         asset_database_add_extension(path, _font_atlas_ext);
 
-        state.status = eng_font_save(state.fnt, path)
-            ? "Saved the font atlas, add it to the asset dictionary as a Font Atlas"
+        // the recipe is what gets committed, the font atlas is made from it
+        const bool did_save = (
+            eng_font_save        (state.fnt, path) &&
+            eng_font_recipe_save (state.fnt, path, state.path)
+        );
+
+        state.status = did_save
+            ? "Saved the font atlas and its recipe, add the font atlas to the asset dictionary as a Font Atlas"
             : "Failed to save the font atlas, the file may not be writable";
     }
 

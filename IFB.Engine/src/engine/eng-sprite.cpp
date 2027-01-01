@@ -194,6 +194,7 @@ namespace ifb {
         return(preview.texture != 0);
     }
 
+    // writes the atlas and its recipe, which is what gets committed
     IFB_ENGINE_API bool
     eng_sprite_atlas_builder_save(
         const cchar* path) {
@@ -214,7 +215,8 @@ namespace ifb {
 
         const bool did_save = (
             sprite_atlas_build        (atlas, state.builder) &&
-            sprite_atlas_save_to_file (atlas, path)
+            sprite_atlas_save_to_file (atlas, path)          &&
+            eng_recipe_save_atlas     (atlas, path)
         );
 
         sprite_atlas_destroy(atlas);

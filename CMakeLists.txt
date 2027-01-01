@@ -197,14 +197,28 @@ target_include_directories(ifb PRIVATE
 target_link_libraries(ifb PRIVATE IFB::Engine IFB::GUI user32 kernel32)
 
 #--------------------------------------------------------------------
+# ASSET BUILDER
+#--------------------------------------------------------------------
+
+# command line tool that builds the asset database, it runs as part of the build (see ASSETS)
+add_executable(ifb_asset_builder)
+
+target_sources(ifb_asset_builder PRIVATE
+    IFB.AssetBuilder/src/asset-builder-main.cpp
+)
+target_include_directories(ifb_asset_builder PRIVATE ${Stb_INCLUDE_DIR})
+target_link_libraries(ifb_asset_builder PRIVATE IFB::Engine kernel32)
+
+#--------------------------------------------------------------------
 # COMMON
 #--------------------------------------------------------------------
 
 set_target_properties(ifb_engine PROPERTIES OUTPUT_NAME "ItFliesBy.Engine")
 set_target_properties(ifb_gui    PROPERTIES OUTPUT_NAME "ItFliesBy.GUI")
 set_target_properties(ifb        PROPERTIES OUTPUT_NAME "ItFliesBy")
+set_target_properties(ifb_asset_builder PROPERTIES OUTPUT_NAME "ItFliesBy.AssetBuilder")
 
-foreach(TARGET ifb_engine ifb_gui ifb)
+foreach(TARGET ifb_engine ifb_gui ifb ifb_asset_builder)
     target_compile_features(${TARGET} PUBLIC cxx_std_17)
     set_target_properties(${TARGET} PROPERTIES
         CXX_EXTENSIONS           OFF
@@ -224,12 +238,10 @@ endforeach()
 # ASSETS
 #--------------------------------------------------------------------
 
-# the engine loads shaders, json, and the asset database from the working directory, so they sit next to the exe
+# the engine loads shaders and json from the working directory, so they sit next to the exe
 file(GLOB IFB_ASSETS CONFIGURE_DEPENDS
     assets/shaders/*.glsl
     assets/json/*.json
-    assets/*.ifbdb
-    assets/*.ifbsnd
 )
 
 set(IFB_ASSETS_OUT "")
@@ -247,3 +259,42 @@ endforeach()
 
 add_custom_target(ifb_assets ALL DEPENDS ${IFB_ASSETS_OUT})
 add_dependencies(ifb ifb_assets)
+
+# the asset database isn't committed, it's built from everything in the asset dictionary
+# the sprite atlases and fonts aren't either, they're made from the recipes next to them (*.ifbatlas.json, *.ifbfont.json)
+file(GLOB_RECURSE IFB_DATABASE_SOURCES CONFIGURE_DEPENDS
+    assets/fonts/*.json
+    assets/fonts/*.ttf
+    assets/images/*
+    assets/maps/*.json
+    assets/sounds/*.wav
+    assets/sprites/*.json
+)
+
+# a change to the code that writes the files rebuilds them too, but the rest of the engine doesn't
+set(IFB_DATABASE_CODE
+    IFB.AssetBuilder/src/asset-builder-main.cpp
+    IFB.Core/include/ifb-config.hpp
+    IFB.Engine/src/assets/asset-database.cpp
+    IFB.Engine/src/assets/asset-dictionary.cpp
+    IFB.Engine/src/engine/eng-image.cpp
+    IFB.Engine/src/engine/eng-recipe.cpp
+    IFB.Engine/src/fonts/font.cpp
+    IFB.Engine/src/sprites/sprite-atlas-builder.cpp
+    IFB.Engine/src/sprites/sprite-atlas.cpp
+    IFB.Engine/src/wav/wav.cpp
+)
+
+set(IFB_DATABASE_OUT "${CMAKE_BINARY_DIR}/bin/asset-database.ifbdb")
+set(IFB_BANK_OUT     "${CMAKE_BINARY_DIR}/bin/asset-database.ifbsnd")
+add_custom_command(
+    OUTPUT  ${IFB_DATABASE_OUT} ${IFB_BANK_OUT}
+    COMMAND ifb_asset_builder ${CMAKE_CURRENT_SOURCE_DIR}/assets/asset-dictionary.json ${IFB_DATABASE_OUT}
+    DEPENDS assets/asset-dictionary.json ${IFB_DATABASE_SOURCES} ${IFB_DATABASE_CODE}
+    COMMENT "Building the asset database"
+    VERBATIM
+)
+
+add_custom_target(ifb_asset_database ALL DEPENDS ${IFB_DATABASE_OUT} ${IFB_BANK_OUT})
+add_dependencies(ifb_asset_database ifb_asset_builder)
+add_dependencies(ifb ifb_asset_database)

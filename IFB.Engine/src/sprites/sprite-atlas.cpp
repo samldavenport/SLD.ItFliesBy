@@ -147,7 +147,7 @@ namespace ifb {
             assert(sprite_index < count);
 
             const hnd_asset   h_img = sprite_list_get_img_asset_hnd(node);
-            const asset_name* name  = asset_mngr_get_name(h_img);
+            const asset_name* name  = sprite_atlas_builder_get_sprite_name(builder, h_img);
             if (!name) return(false);
 
             const u32 offset = sprite_atlas_builder_get_sprite_offset(builder, sprite_index);

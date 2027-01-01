@@ -50,6 +50,7 @@
 #include "eng-particle.cpp"
 #include "eng-physics.cpp"
 #include "eng-random.cpp"
+#include "eng-recipe.cpp"
 #include "eng-renderer.cpp"
 #include "eng-scene.cpp"
 #include "eng-sprite.cpp"

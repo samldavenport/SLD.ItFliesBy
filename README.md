@@ -10,9 +10,10 @@ More detailed documentation lives in [`docs/`](docs/). The game's own [in-game U
 IFB.Core/      header-only types and the public engine API, shared by every module
 IFB.Engine/    the engine, built as a DLL (ItFliesBy.Engine.dll)
 IFB.GUI/       ImGui editor and debug windows, built as a static library
+IFB.AssetBuilder/  command line tool that builds the asset database (ItFliesBy.AssetBuilder.exe)
 IFB.Game/      the game itself and the Win32 entry point (ItFliesBy.exe)
 SLD.*/         general purpose libraries, pulled in as git submodules
-assets/        images, sprite atlases, shaders, fonts, and the asset dictionary/database
+assets/        images, sounds, maps, shaders, fonts, sprite atlas recipes, and the asset dictionary
 scripts/       PowerShell scripts for setup and building
 ```
 
@@ -24,6 +25,7 @@ scripts/       PowerShell scripts for setup and building
 | **IFB.Engine** | `IFB::Engine` (`ItFliesBy.Engine.dll`) | The engine. Owns the window, input, memory, assets, scenes, entities and components, physics, events, jobs, maps, particles, sprites, and the renderer. Its internal headers in `IFB.Engine/include` (`eng-*.hpp`) aren't visible to other modules. |
 | **IFB.GUI** | `IFB::GUI` (`ItFliesBy.GUI.lib`) | ImGui tooling built on the public engine API: entity and quad managers, camera controls, the particle system editor, the sprite atlas builder and inspector, asset dictionary/database editors, the physics test window, and a menu item that opens the Tracy profiler. |
 | **IFB.Game** | `ifb` (`ItFliesBy.exe`) | The game. `game-win32-main.cpp` reserves memory, creates the engine context, and runs the main loop. The game code runs one scene at a time (the dev scene, Cliff Town, and a physics stress test), fading through black when it switches. Scene triggers act as doors between maps. |
+| **IFB.AssetBuilder** | `ifb_asset_builder` (`ItFliesBy.AssetBuilder.exe`) | Command line tool the build runs to make the sprite atlases, baked fonts, and asset database. See [Building the Assets](docs/assets.md#building-the-assets). |
 | **SLD.Core** | `SLD::Core` | Base types (`u32`, `f32`, `cchar`, ...), strong typedefs, hashing, and memory helpers. |
 | **SLD.Math** | `SLD::Math` | Vectors, matrices, and colors. |
 | **SLD.OpenGL** | `SLD::OpenGL` | OpenGL loading and wrappers. |
@@ -65,17 +67,19 @@ Requirements:
 - Windows with Visual Studio (MSVC) and the C++ workload
 - CMake 3.21+ and Ninja
 - [vcpkg](https://github.com/microsoft/vcpkg), with `VCPKG_ROOT` set or `vcpkg` on your `PATH`
-- [Git LFS](https://git-lfs.com), for the sound banks (`*.ifbsnd`)
 
 vcpkg installs `glew`, `imgui` (Win32 + OpenGL3 bindings, docking), `implot`, `stb`, `rapidjson`, and `tracy` (with `gui-tools`, which builds the profiler viewer) from `vcpkg.json`.
 
 ```powershell
-# pull the SLD submodules, set up git lfs, and download the sound banks
+# pull the SLD submodules
 ./scripts/Initialize-Repo.ps1
 
 # build (Debug by default)
 ./scripts/Build-ItFliesBy.ps1
 ./scripts/Build-ItFliesBy.ps1 -Config Release
+
+# build only the assets
+./scripts/Build-Assets.ps1
 
 # remove the build directory and compile_commands.json
 ./scripts/Build-ItFliesBy.ps1 -Clean
@@ -91,6 +95,8 @@ cmake --build --preset debug
 Profiling with Tracy is on by default. Configure with `-DIFB_ENABLE_PROFILING=OFF` to build without it, and the `IFB_PROFILE_*` macros compile away. See [Profiling](docs/architecture.md#profiling).
 
 The executable, engine DLL, shaders, and asset database are all written to `build/<preset>/bin`. The engine loads its shaders and the asset database from the working directory, so run the game from that folder.
+
+The asset database, sprite atlases, and baked fonts aren't committed. The build makes them from the source files in `assets/` (see [Building the Assets](docs/assets.md#building-the-assets)).
 
 Each module is a unity build: `eng.cpp`, `gui.cpp`, and `game-win32-main.cpp` include the rest of their module's `.cpp` files. When you add a source file, include it from the module's unity file. C++ exceptions are disabled.
 
