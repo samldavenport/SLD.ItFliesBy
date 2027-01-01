@@ -56,22 +56,59 @@ namespace ifb {
         return(gui_main_window(game_ctx));
     }
 
+    // a menu item for each scene with a label, and scene_picked is set to the one that's clicked
+    // the active scene is checked, and they're all disabled while a switch is underway
+    IFB_INTERNAL void
+    gui_scene_menu_items(
+        const game_context* game_ctx,
+        const char* const   (&labels)[game_scene_id_e_count],
+        game_scene_id_e&    scene_picked) {
+
+        const game_scene_state& scene        = game_ctx->scene;
+        const bool              is_switching = (
+            scene.phase == game_scene_phase_e_switching ||
+            scene.next  != game_scene_id_e_none
+        );
+
+        for (
+            u32 i_scene = game_scene_id_e_none + 1;
+                i_scene < game_scene_id_e_count;
+              ++i_scene) {
+
+            if (labels[i_scene] == NULL) continue;
+
+            const bool is_active = (scene.active.val == i_scene);
+            if (ImGui::MenuItem(labels[i_scene], NULL, is_active, !is_switching)) {
+                scene_picked = (game_scene_id_e)i_scene;
+            }
+        }
+    }
+
     IFB_INTERNAL game_scene_id_e
     gui_main_window(
         game_context* game_ctx) {
 
-        // the game > scenes labels, indexed by game_scene_id_e
-        // none doesn't have one, the test scenes are under game > testing instead, and the empty scene isn't listed
+        // the game > scenes and game > testing labels, indexed by game_scene_id_e
+        // scenes only has gameplay, and a scene that's NULL in both isn't listed, like the empty scene
         static const char* const scene_labels[game_scene_id_e_count] = {
             NULL,
-            _gui_str->menu_game_menu_scenes_item_dev,
-            _gui_str->menu_game_menu_scenes_item_cliff_town,
+            NULL,
+            NULL,
             NULL,
             NULL,
             _gui_str->menu_game_menu_scenes_item_intro,
             NULL,
         };
-        static_assert(game_scene_id_e_count == 7, "add the new scene to scene_labels");
+        static const char* const testing_labels[game_scene_id_e_count] = {
+            NULL,
+            _gui_str->menu_game_menu_testing_item_dev,
+            _gui_str->menu_game_menu_testing_item_cliff_town,
+            _gui_str->menu_game_menu_testing_item_physics,
+            _gui_str->menu_game_menu_testing_item_ui,
+            NULL,
+            NULL,
+        };
+        static_assert(game_scene_id_e_count == 7, "add the new scene to scene_labels or testing_labels");
 
         game_scene_id_e scene_picked = game_scene_id_e_none;
 
@@ -154,47 +191,13 @@ namespace ifb {
                 ImGui::MenuItem (_gui_str->menu_game_item_audio,      NULL, &game_audio);
                 ImGui::MenuItem (_gui_str->menu_game_item_tile_coords, NULL, &game_tile_coords);
 
-                // the active scene is checked, and they're all disabled while a switch is underway
+                // the gameplay scenes, then the test scenes
                 if (ImGui::BeginMenu(_gui_str->menu_game_menu_scenes, game_ctx != NULL)) {
-
-                    const game_scene_state& scene        = game_ctx->scene;
-                    const bool              is_switching = (
-                        scene.phase == game_scene_phase_e_switching ||
-                        scene.next  != game_scene_id_e_none
-                    );
-
-                    for (
-                        u32 i_scene = game_scene_id_e_none + 1;
-                            i_scene < game_scene_id_e_count;
-                          ++i_scene) {
-
-                        if (scene_labels[i_scene] == NULL) continue;
-
-                        const bool is_active = (scene.active.val == i_scene);
-                        if (ImGui::MenuItem(scene_labels[i_scene], NULL, is_active, !is_switching)) {
-                            scene_picked = (game_scene_id_e)i_scene;
-                        }
-                    }
+                    gui_scene_menu_items(game_ctx, scene_labels, scene_picked);
                     ImGui::EndMenu();
                 }
-
-                // the test scenes, picked like the scenes are
                 if (ImGui::BeginMenu(_gui_str->menu_game_menu_testing, game_ctx != NULL)) {
-
-                    const game_scene_state& scene        = game_ctx->scene;
-                    const bool              is_switching = (
-                        scene.phase == game_scene_phase_e_switching ||
-                        scene.next  != game_scene_id_e_none
-                    );
-                    const bool is_physics_active = (scene.active.val == game_scene_id_e_physics);
-                    const bool is_ui_active      = (scene.active.val == game_scene_id_e_ui_test);
-
-                    if (ImGui::MenuItem(_gui_str->menu_game_menu_testing_item_physics, NULL, is_physics_active, !is_switching)) {
-                        scene_picked = game_scene_id_e_physics;
-                    }
-                    if (ImGui::MenuItem(_gui_str->menu_game_menu_testing_item_ui, NULL, is_ui_active, !is_switching)) {
-                        scene_picked = game_scene_id_e_ui_test;
-                    }
+                    gui_scene_menu_items(game_ctx, testing_labels, scene_picked);
                     ImGui::EndMenu();
                 }
 
