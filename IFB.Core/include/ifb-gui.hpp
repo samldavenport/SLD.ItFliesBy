@@ -115,10 +115,10 @@ namespace ifb {
         inline static const char* window_game_audio                                  = "Game Audio";
         inline static const char* menu_game_item_tile_coords                         = "Tile Coordinates";
         inline static const char* menu_game_menu_scenes                              = "Scenes";
-        inline static const char* menu_game_menu_scenes_item_dev                     = "Dev";
-        inline static const char* menu_game_menu_scenes_item_cliff_town              = "Cliff Town";
-        inline static const char* menu_game_menu_scenes_item_intro                   = "Intro";
+        inline static const char* menu_game_menu_scenes_item_intro                   = "00 - Intro";
         inline static const char* menu_game_menu_testing                             = "Testing";
+        inline static const char* menu_game_menu_testing_item_dev                    = "Dev";
+        inline static const char* menu_game_menu_testing_item_cliff_town             = "Cliff Town";
         inline static const char* menu_game_menu_testing_item_physics                = "Physics";
         inline static const char* menu_game_menu_testing_item_ui                     = "UI";
         inline static const char* window_game_physics_test                           = "Physics Test";
