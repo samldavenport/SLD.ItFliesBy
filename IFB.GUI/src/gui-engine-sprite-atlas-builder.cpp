@@ -409,7 +409,7 @@ namespace ifb {
         }
 
         strncpy_s(state.path, path, SPRITE_ATLAS_BUILDER_PATH_SIZE - 1);
-        state.status = "Saved the atlas";
+        state.status = "Saved the atlas and its recipe";
     }
 
     // the selected image read back from the runtime database, or the packed atlas

@@ -69,7 +69,7 @@ eng_sprite_atlas_builder_save("sprites/core-sprites.ifbatlas");
 1. **Add** image assets by name. Each image is loaded once when it's added to read its size. Adding the same image twice does nothing.
 2. **Pack** the sprites with `stb_rect_pack`. The atlas starts as the smallest power of two square that could hold every sprite, then doubles its width and height in turns until everything fits, up to `4096 × 4096`. Every sprite gets 1 pixel of padding on its right and bottom so texture filtering doesn't bleed into its neighbors.
 3. **Build** the atlas image by copying each sprite's pixels to where it was packed. Anything that isn't a sprite is transparent.
-4. **Save** the atlas to an `.ifbatlas` file.
+4. **Save** the atlas to an `.ifbatlas` file, and its [recipe](assets.md#recipes) next to it. The recipe is what gets committed, and the build makes the atlas from it.
 
 Then add the `.ifbatlas` file to the asset dictionary and rebuild the asset database (see [Assets](assets.md)). The game loads atlases from the database, not from `.ifbatlas` files directly.
 

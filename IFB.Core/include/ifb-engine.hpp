@@ -50,6 +50,11 @@ namespace ifb {
     );
 
     IFB_ENGINE_API void          eng_context_startup   (void);
+
+    // files, memory, and sprites only, for command line tools. there's no window, renderer, audio, or runtime database
+    // only the stack, files, arenas, arenas_large, and sprites are needed in the memory map
+    IFB_ENGINE_API eng_context*  eng_context_startup_headless (const eng_mem_map* mem_map);
+
     IFB_ENGINE_API bool          eng_context_run       (void);
     IFB_ENGINE_API void          eng_context_shutdown  (void);
     IFB_ENGINE_API void          eng_context_destroy   (eng_context* ctx);
@@ -160,6 +165,7 @@ namespace ifb {
     IFB_ENGINE_API u32          eng_asset_dictionary_get_file_count  (const u32 type);
     IFB_ENGINE_API bool         eng_asset_dictionary_get_file_info   (const u32 type, const u32 index, asset_dictionary_file_info& info);
     IFB_ENGINE_API bool         eng_asset_dictionary_load_preview    (const u32 id, asset_preview& preview);
+    IFB_ENGINE_API bool         eng_asset_recipes_build              (const cchar* path_dictionary); // the error is from eng_asset_database_get_error
     IFB_ENGINE_API bool         eng_asset_database_build             (const cchar* path_dictionary, const cchar* path_database);
     IFB_ENGINE_API bool         eng_asset_database_load              (const cchar* path);
     IFB_ENGINE_API void         eng_asset_database_close             (void);
@@ -643,6 +649,7 @@ namespace ifb {
     IFB_ENGINE_API image* eng_font_glyph_table_to_image (const font* fnt, const hnd_arena h_arena);
     IFB_ENGINE_API bool   eng_font_load_preview         (const font* fnt, asset_preview& preview);
     IFB_ENGINE_API bool   eng_font_save                 (const font* fnt, const cchar* path);
+    IFB_ENGINE_API bool   eng_font_recipe_save          (const font* fnt, const cchar* path_font, const cchar* path_ttf);
     IFB_ENGINE_API font*  eng_font_load_file_to_arena   (const cchar* path, const hnd_arena h_arena);
     IFB_ENGINE_API font*  eng_font_atlas_load_to_arena  (const cchar* name, const hnd_arena h_arena);
 

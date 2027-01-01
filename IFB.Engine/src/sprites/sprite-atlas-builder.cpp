@@ -29,6 +29,7 @@ namespace ifb {
     struct sprite_atlas_builder {
         sprite_memory_block* mem_block;
         sprite_list*         list;
+        sprite_image_source  source; // the runtime database unless it's set
         image*               atlas_image;
         stbrp_rect*          rects;
         u32                  rect_count;
@@ -43,6 +44,9 @@ namespace ifb {
 
     IFB_INLINE void sprite_atlas_builder_clear_results (sprite_atlas_builder* builder);
     IFB_INLINE u32  sprite_atlas_builder_pow2_ceil     (const u32 value);
+
+    IFB_INLINE const asset_image* sprite_atlas_builder_runtime_image (void* ctx, const hnd_asset h_asset);
+    IFB_INLINE const asset_name*  sprite_atlas_builder_runtime_name  (void* ctx, const hnd_asset h_asset);
 
     //--------------------------------------------------------------------
     // INTERNAL METHOD DEFINITIONS
@@ -64,8 +68,11 @@ namespace ifb {
         );
         assert(builder);
 
-        builder->mem_block = mem_block;
-        builder->list      = NULL;
+        builder->mem_block        = mem_block;
+        builder->list             = NULL;
+        builder->source.ctx       = NULL;
+        builder->source.get_image = sprite_atlas_builder_runtime_image;
+        builder->source.get_name  = sprite_atlas_builder_runtime_name;
         sprite_atlas_builder_clear_results(builder);
 
         return(builder);
@@ -116,6 +123,30 @@ namespace ifb {
         // a new list needs to be packed again
         builder->list = list;
         sprite_atlas_builder_clear_results(builder);
+    }
+
+    // the builder keeps its source when it's reset
+    IFB_INTERNAL void
+    sprite_atlas_builder_set_source(
+        sprite_atlas_builder*      builder,
+        const sprite_image_source& source) {
+
+        assert(builder);
+        assert(source.get_image);
+        assert(source.get_name);
+
+        builder->source = source;
+        sprite_atlas_builder_clear_results(builder);
+    }
+
+    IFB_INTERNAL const asset_name*
+    sprite_atlas_builder_get_sprite_name(
+        sprite_atlas_builder* builder,
+        const hnd_asset       h_asset) {
+
+        assert(builder);
+
+        return(builder->source.get_name(builder->source.ctx, h_asset));
     }
 
     // finds where every sprite in the list goes, the pixels aren't copied until the image is needed
@@ -242,7 +273,7 @@ namespace ifb {
             assert(rect.was_packed);
 
             // the pointer is only good until the next load, so each image is copied before the next one is loaded
-            const asset_image* img = asset_mngr_get_image(sprite_list_get_img_asset_hnd(node));
+            const asset_image* img = builder->source.get_image(builder->source.ctx, sprite_list_get_img_asset_hnd(node));
             if (!img) return(NULL);
 
             // the list kept the size when the sprite was added, and that's what was packed
@@ -313,6 +344,22 @@ namespace ifb {
         builder->atlas_width  = 0;
         builder->atlas_height = 0;
         builder->is_packed    = false;
+    }
+
+    IFB_INLINE const asset_image*
+    sprite_atlas_builder_runtime_image(
+        void*           ctx,
+        const hnd_asset h_asset) {
+
+        return(asset_mngr_get_image(h_asset));
+    }
+
+    IFB_INLINE const asset_name*
+    sprite_atlas_builder_runtime_name(
+        void*           ctx,
+        const hnd_asset h_asset) {
+
+        return(asset_mngr_get_name(h_asset));
     }
 
     IFB_INLINE u32

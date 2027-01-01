@@ -68,3 +68,9 @@ vcpkg_installed/
 Testing/
 .cache/
 CMakeUserPresets.json
+
+# generated assets, scripts/Build-Assets.ps1 makes them from the asset dictionary and the recipes
+*.ifbdb
+*.ifbsnd
+*.ifbatlas
+*.ifbfont

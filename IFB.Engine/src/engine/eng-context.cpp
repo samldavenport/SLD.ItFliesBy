@@ -203,6 +203,39 @@ namespace ifb {
         scene_mngr_startup    ();
     }
 
+    IFB_ENGINE_API eng_context*
+    eng_context_startup_headless(
+        const eng_mem_map* mem_map) {
+
+        global_stack_create_and_init(mem_map);
+
+        auto eng_ctx  = global_alloc<eng_context>     ();
+        auto sys_info = global_alloc<eng_system_info> ();
+        assert(eng_ctx != NULL && sys_info != NULL);
+
+        // everything else stays zeroed
+        _eng_context              = eng_ctx;
+        _eng_context->mem_map     = mem_map;
+        _eng_context->system      = sys_info;
+        _eng_context->file_mngr   = file_mngr_create();
+        _eng_context->memory_mngr = memory_mngr_create();
+        _eng_context->sprite_mngr = sprite_mngr_create();
+
+        // the reservations need the page size
+        system_refresh_info();
+
+        reservation* mem_res_files        = reservation_create(mem_map->files); 
+        reservation* mem_res_arenas       = reservation_create(mem_map->arenas);
+        reservation* mem_res_arenas_large = reservation_create(mem_map->arenas_large);
+        reservation* mem_res_sprites      = reservation_create(mem_map->sprites);
+
+        file_mngr_startup   (mem_res_files);
+        memory_mngr_startup (mem_res_arenas, mem_res_arenas_large);
+        sprite_mngr_startup (mem_res_sprites);
+
+        return(_eng_context);
+    }
+
     inline void
     eng_context_frame_cap(void) {
 

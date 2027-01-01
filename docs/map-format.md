@@ -114,7 +114,7 @@ A map file is a **map asset** (`asset_type_e_map`), its own asset type rather th
 
 1. Put the file in `assets/maps/`.
 2. Add it to the `map` list in `assets/asset-dictionary.json`, e.g. `{ "name": "DEV-MAP", "path": "maps/dev-map.json" }`. The name follows the usual [asset name](assets.md#names-and-handles) rules.
-3. Rebuild the asset database and commit it, like any other asset change (see [Assets](assets.md#asset-database)). The build fails if the file isn't valid JSON. Editing a map file does nothing in the game until the database is rebuilt.
+3. Rebuild the asset database, like any other asset change (see [Assets](assets.md#asset-database)). The build fails if the file isn't valid JSON. Editing a map file does nothing in the game until the database is rebuilt.
 
 Then load it by its asset name, after the atlases it uses:
 

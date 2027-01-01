@@ -54,13 +54,38 @@ namespace ifb {
         const asset_image* img = asset_mngr_get_image(h_asset);
         if (img == NULL) return(false);
 
+        return(sprite_list_push(list, h_asset, img->width, img->height, h_arena));
+    }
+
+    // adds an image that's already known, without loading it from the runtime database
+    IFB_INTERNAL bool
+    sprite_list_push(
+        sprite_list*    list,
+        const hnd_asset h_asset,
+        const u32       width,
+        const u32       height,
+        const hnd_arena h_arena) {
+
+        assert(list);
+        assert(h_asset != INVALID_HANDLE);
+        assert(h_arena != INVALID_HANDLE);
+
+        // if the sprite is already in the list, there's nothing to add
+        for (
+            const sprite_list_node* curr = list->first;
+                                    curr != NULL;
+                                    curr = curr->next) {
+
+            if (curr->h_img_asset == h_asset) return(true);
+        }
+
         // allocate a node
         auto* node = (sprite_list_node*)arena_push(h_arena, sizeof(sprite_list_node));
         if (node == NULL) return(false);
 
         node->h_img_asset     = h_asset;
-        node->img_dims.width  = (f32)img->width;
-        node->img_dims.height = (f32)img->height;
+        node->img_dims.width  = (f32)width;
+        node->img_dims.height = (f32)height;
         node->next            = NULL;
 
         // add the node to the list
